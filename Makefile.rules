@@ -1,0 +1,37 @@
+
+# Arch
+ARCH = i386
+ARCH_GENERIC = x86
+ARCH_LIST = x86 i386 x86_64 arm armv7
+HOST = darwin
+
+# Compilers
+CXX = clang++
+CC = clang
+
+CPP = cpp
+CPPFLAGS = 
+
+CFLAGS += -target i386-none-eabi  -integrated-as -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11 -fno-stack-protector -g
+CFLAGS += -DMIKRO32 -DDEBUG
+
+CXXFLAGS += -target i386-none-eabi  -integrated-as -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11 -fno-stack-protector -fno-rtti -fno-exceptions -g
+CXXFLAGS += -DDEBUG
+
+LD = /Users/julien/Programmation/LSE/mikro/toolchain/install/bin/i386-mikro-elf-ld
+LDFLAGS	=  -nostdlib -nodefaultlib -melf_i386
+AS = /Users/julien/Programmation/LSE/mikro/toolchain/install/bin/i386-mikro-elf-as
+ASFLAGS =  -g --32 -march=i386
+OBJCOPY = /Users/julien/Programmation/LSE/mikro/toolchain/install/bin/i386-mikro-elf-objcopy
+
+MAKE = make
+
+# Utils
+ECHO = echo
+RM = rm -f
+MKDIR	= mkdir
+
+# Some paths
+BUILD_PATH = /Users/julien/Programmation/LSE/mikro/userland/build/
+
+# EOF

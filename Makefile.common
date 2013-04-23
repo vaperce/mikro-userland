@@ -1,0 +1,31 @@
+# Makefile.common
+
+REMOVE_BUILD_REGEX=sed 's/[^ ]*build-[^/]*\///g'
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
+	$(LD) $(LDFLAGS) -o $@ $^
+
+$(BUILD_PATH)%.o: %.cc
+	@$(MKDIR) -p $(@D) 
+	@$(ECHO) "\t[CXX] `echo $@ | $(REMOVE_BUILD_REGEX)`"
+	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
+
+$(BUILD_PATH)%.o: %.c
+	@$(MKDIR) -p $(@D) 
+	@$(ECHO) "\t[CC] `echo $@ | $(REMOVE_BUILD_REGEX)`"
+	$(CC) $(CFLAGS) -MMD -c $< -o $@
+
+$(BUILD_PATH)%.o: %.s
+	@$(MKDIR) -p $(@D)
+	@$(ECHO) "\t[AS] `echo $@ | $(REMOVE_BUILD_REGEX)`"
+	$(CPP) $(CPPFLAGS) $< | $(AS) $(ASFLAGS) -o $@
+
+clean:
+	$(RM) $(OBJS) $(DEPS) $(TARGET)
+	@$(ECHO) "\t[RM] `echo $(OBJS) $(DEPS) $(TARGET) | $(REMOVE_BUILD_REGEX) `"
+
+distclean: clean
+

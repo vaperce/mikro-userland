@@ -1,0 +1,218 @@
+#!/bin/sh
+
+ARCH_LIST="x86 i386 x86_64 arm armv7"
+TARGET_ARCH=i386
+TOOLCHAIN_PATH=""
+
+usage()
+{
+  echo "Configure options:"
+  echo " --help : print an help message"
+  echo " --arch=ARCH : specify the targeted arch"
+  echo " --release : add release flags to the build"
+  echo " --toolchain-path= : path to the toolchain to use"
+  echo " --build-path= : path where to put object files"
+  echo "Supported arch are: i386, x86_64, armv7"
+  echo "/!\\ Some arch are not functionnal for the moment"
+}
+
+# Declare all default arguments
+ECHO='echo -e'
+DEBUG_FLAG=""
+RELEASE=0
+
+CC=clang
+CFLAGS=" -integrated-as"
+CFLAGS="$CFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11"
+CFLAGS="$CFLAGS -fno-stack-protector"
+CXX=clang++
+CXXFLAGS=" -integrated-as"
+CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11"
+CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
+CPP=cpp
+CPPFLAGS=""
+ASFLAGS=""
+LD=ld
+LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
+AS=as
+ASFLAGS=""
+OBJCOPY=objcopy
+MAKE=make
+BUILD_PATH="`pwd`/build/"
+
+ARCH_MACRO=""
+ARCH_GENERIC=""
+
+# Retrieve arguments
+for i
+do
+  case $i in
+    "--help")
+      usage
+      exit 0
+      ;;
+    "--release")
+      RELEASE=1
+      ;;
+    "--arch="*)
+      TARGET_ARCH="${i##--arch=}"
+      if [ $TARGET_ARCH != "i386" ] &&\
+          [ $TARGET_ARCH != "x86_64" ] &&\
+          [ $TARGET_ARCH != "armv7" ]
+      then
+        echo "Requested arch is not supported -> $TARGET_ARCH"
+        echo ""
+        usage
+        exit 1
+      fi
+      ;;
+    "--toolchain-path="*)
+      TOOLCHAIN_PATH="${i##--toolchain-path=}"
+      ;;
+    "--build-path="*)
+      BUILD_PATH="${i##--build-path=}"
+      ;;
+    *)
+      echo "Unknown option -> $i"
+      echo ""
+      usage
+      exit 1
+      ;;
+  esac
+done
+
+# Change flags according to build options
+if [ $RELEASE -eq 1 ] 
+then
+  CXXFLAGS="$CXXFLAGS -O2"
+  CFLAGS="$CFLAGS -O2"
+else
+  DEBUG_FLAG='-DDEBUG'
+  CXXFLAGS="$CXXFLAGS -g"
+  CFLAGS="$CFLAGS -g"
+  ASFLAGS="$ASFLAGS -g"
+fi
+
+# Retrieve host informations
+HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+HOST_ARCH=`uname -m`
+
+if [ $TARGET_ARCH == "armv7" ]
+then
+  ARCH_TO_BUILD="arm"
+else
+  ARCH_TO_BUILD="$TARGET_ARCH"
+fi
+
+case $HOST_SYSTEM in
+  "darwin")
+    # On darwin we have to build binutils at least for ld..
+    LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+    AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+    OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
+
+    if [ $ARCH_TO_BUILD == "x86_64" ]
+    then
+      # gdb is biarch for i386/x86_64 just build the i386 version
+      GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+    else
+      GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
+    fi
+
+    ECHO='echo'
+    ;;
+
+  "linux")
+    # Check for the needed tools
+    if [ $HOST_ARCH != $TARGET_ARCH ]
+    then
+
+      if [ $HOST_ARCH == "x86_64" ] &&\
+          [ $TARGET_ARCH == "i386" ]
+      then
+        break
+      else
+        LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+        AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+        OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
+
+        if [ $TARGET_ARCH == "x86_64" ]
+        then
+          # gdb is biarch for i386/x86_64 just build the i386 version
+          GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+        else
+          GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
+        fi
+      fi
+    fi
+    ;;
+
+  *)
+    echo "Sorry your host system is not supported for the moment"
+    echo ""
+    ;;
+esac
+
+# Change variables according to the target
+
+CFLAGS="-target $TARGET_ARCH-none-eabi $CFLAGS"
+CXXFLAGS="-target $TARGET_ARCH-none-eabi $CXXFLAGS"
+
+case $TARGET_ARCH in
+  "i386")
+    ASFLAGS="$ASFLAGS --32"
+    ARCH_MACRO="MIKRO32"
+    ARCH_GENERIC="x86"
+    ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
+    ;;
+  "x86_64")
+    ASFLAGS="$ASFLAGS --64"
+    ARCH_MACRO="MIKRO64"
+    ARCH_GENERIC="x86"
+    CXXFLAGS="$CXXFLAGS -m64"
+    ;;
+  "armv7")
+    ARCH_MACRO="MIKRO32"
+    ARCH_GENERIC="arm"
+    ;;
+esac
+
+cat <<EOF > Makefile.rules
+
+# Arch
+ARCH = $TARGET_ARCH
+ARCH_GENERIC = $ARCH_GENERIC
+ARCH_LIST = $ARCH_LIST
+HOST = $HOST_SYSTEM
+
+# Compilers
+CXX = $CXX
+CC = $CC
+
+CPP = $CPP
+CPPFLAGS = $CPPFLAGS
+
+CFLAGS += $CFLAGS
+CFLAGS += -D$ARCH_MACRO $DEBUG_FLAG
+
+CXXFLAGS += $CXXFLAGS
+CXXFLAGS += $DEBUG_FLAG
+
+LD = $LD
+LDFLAGS	= $LDFLAGS
+AS = $AS
+ASFLAGS = $ASFLAGS
+OBJCOPY = $OBJCOPY
+
+MAKE = $MAKE
+
+# Utils
+ECHO = $ECHO
+RM = rm -f
+MKDIR	= mkdir
+
+# Some paths
+BUILD_PATH = $BUILD_PATH
+
+# EOF
+EOF

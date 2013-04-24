@@ -2,9 +2,19 @@
 
 -include Makefile.rules
 
+#verbose?
+ifeq ($(VERBOSE), 1)
+	MAKEFLAGS =
+else
+	MAKEFLAGS = --silent --no-print-directory
+endif
+
 SUBDIRS	= loopd/
 
 include Makefile.subdirs
+
+distclean::
+	$(RM) -R build* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)
 
 Makefile.rules:
 	./configure

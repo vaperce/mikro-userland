@@ -2,9 +2,11 @@
  * File: main.cc
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
- * Description: Loop daemon, just do a loop :D
+ * Description: Entry point of the vfsd
  *
  */
+
+#include "super.hh"
 
 extern "C" void _start()
 {

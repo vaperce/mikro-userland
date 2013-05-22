@@ -2,11 +2,13 @@
 
 include ../Makefile.rules
 
-SRC = main.cc
+SRC = ipc.c
 
-TARGET = $(BUILD_PATH)lol
-OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o))
-DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
+CFLAGS += -Iinclude/
+TARGET_LIB = $(BUILD_PATH)mikrolib
+LIB_TYPE = STATIC
+OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
+DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
 include ../Makefile.common
 -include $(DEPS)

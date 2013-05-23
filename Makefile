@@ -9,7 +9,7 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
-SUBDIRS	= loopd/
+SUBDIRS	= loopd/ mikrolib/
 
 include Makefile.subdirs
 

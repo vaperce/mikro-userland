@@ -18,6 +18,7 @@
 #define SYS_SEND 4
 #define SYS_IN 5
 #define SYS_OUT 6
+#define SYS_DEBUG 7
 
 
 /* SYSCALL MACROS */

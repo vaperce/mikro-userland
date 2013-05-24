@@ -2,7 +2,7 @@
 
 include ../Makefile.rules
 
-SRC = ipc.c
+SRC = ipc.c debug.c
 
 CFLAGS += -Iinclude/
 TARGET_LIB = $(BUILD_PATH)mikrolib

@@ -38,6 +38,17 @@ void *mikro_receive(void *data, size_t *size, size_t *pid);
  */
 int mikro_send(void *data, size_t size, size_t pid);
 
+/**
+ * \fn mikro_debug
+ * \brief Print a debug message using kernel logger
+ * Only available when kernel is in not in release mode
+ *
+ * \param str pointer to string to display
+ * \return 0
+ */
+int mikro_debug(char *str);
+
+
 
 #ifdef __cplusplus
 }

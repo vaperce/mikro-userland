@@ -30,7 +30,7 @@
 
 #define SYSCALL0(num, ret)  \
   __asm__ (                 \
-      "mov %1, %%ax\n"      \
+      "mov %1, %%eax\n"      \
       ASM_INT               \
       : "=a" (ret)          \
       : "i"(num)            \
@@ -38,7 +38,7 @@
 
 #define SYSCALL1(num, ret, p1)  \
   __asm__ (                     \
-      "mov %1, %%ax\n"          \
+      "mov %1, %%eax\n"          \
       ASM_INT                   \
       : "=a" (ret)              \
       : "i"(num), "b"(p1)       \
@@ -46,7 +46,7 @@
 
 #define SYSCALL2(num, ret, p1, p2)  \
   __asm__ (                         \
-      "mov %1, %%ax \n"             \
+      "mov %1, %%eax \n"             \
       ASM_INT                       \
       : "=a" (ret)                  \
       : "i"(num), "b"(p1), "c"(p2)  \
@@ -56,7 +56,7 @@
 
 #define SYSCALL3(num, ret, p1, p2, p3)      \
   __asm__ (                                 \
-      "mov %1, %%ax\n"                      \
+      "mov %1, %%eax\n"                      \
       ASM_INT                               \
       : "=a" (ret)                          \
       : "i"(num), "b"(p1), "c"(p2), "d"(p3) \
@@ -64,7 +64,7 @@
 
 #define SYSCALL4(num, ret, p1, p2, p3, p4)            \
   __asm__ (                                           \
-      "mov %1, %%ax\n"                                \
+      "mov %1, %%eax\n"                                \
       ASM_INT                                         \
       : "=a" (ret)                                    \
       : "i"(num), "b"(p1), "c"(p2), "d"(p3), "S"(p4)  \
@@ -72,7 +72,7 @@
 
 #define SYSCALL5(num, ret, p1, p2, p3, p4, p5)                \
   __asm__ (                                                   \
-      "mov %1, %%ax\n"                                        \
+      "mov %1, %%eax\n"                                        \
       ASM_INT                                                 \
       : "=a" (ret)                                            \
       : "i"(num), "b"(p1), "c"(p2), "d"(p3), "S"(p4), "D"(p5) \

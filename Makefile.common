@@ -16,7 +16,7 @@ all: $(TARGET_LIB).a
 
 $(TARGET_LIB).a: $(OBJS)
 	@$(ECHO) "\t[AR] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	@$(AR) qs $@ $^
+	$(AR) csr $@ $^
 endif
 endif
 

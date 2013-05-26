@@ -2,15 +2,10 @@
 
 include ../../Makefile.rules
 
-SRC = string/strlen.c\
-			string/memcpy.c\
-			string/strcmp.c\
-			string/strncmp.c\
-			string/memset.c
+SRC = ipc.c debug.c
 
 CFLAGS += -Iinclude/
-CFLAGS += -I../mikrolib/include/
-TARGET_LIB = $(BUILD_PATH)mikrolibc
+TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikro
 LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))

@@ -1,0 +1,12 @@
+# Makefile
+
+CXXFLAGS += $(foreach lib, $(STATIC_LIB_DEPS), \
+							$(addprefix \
+									$(addprefix -I$(USERLAND_ROOT_PATH)$(LIB_FOLDER), $(lib)), \
+									/include))
+	
+SLIB_FOLDER = $(addprefix $(BUILD_ROOT_PATH), $(LIB_FOLDER))
+SLIB_LIST = $(subst lib, -l, $(STATIC_LIB_DEPS))
+LDFLAGS += -L$(SLIB_FOLDER) $(SLIB_LIST)
+
+# EOF

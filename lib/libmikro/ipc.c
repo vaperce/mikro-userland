@@ -4,8 +4,8 @@
  * \brief Mikro IPC basic functionalities
  */
 
-#include "mikro.h"
-#include "syscall.h"
+#include <mikro/mikro.h>
+#include <mikro/syscall.h>
 
 void *mikro_receive(void *data, size_t *size, size_t *pid)
 {

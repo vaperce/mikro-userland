@@ -4,8 +4,8 @@
  * \brief Debug syscall
  */
 
-#include "mikro.h"
-#include "syscall.h"
+#include <mikro/mikro.h>
+#include <mikro/syscall.h>
 
 int mikro_debug(char *str)
 {

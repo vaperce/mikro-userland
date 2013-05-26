@@ -2,7 +2,7 @@
 
 include ../Makefile.rules
 
-SUBDIRS = mikrolib/ mikrolibc/
+SUBDIRS = libmikro/ libmikroc/
 
 include ../Makefile.subdirs
 

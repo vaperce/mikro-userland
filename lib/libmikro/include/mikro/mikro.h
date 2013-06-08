@@ -1,0 +1,57 @@
+/**
+ * \file mikro.h
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
+ * \brief Mikro kernel basic functionalities
+ */
+
+#ifndef MIKRO_H_
+#define MIKRO_H_
+
+#include "types.h"
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+
+/**
+ * \fn mikro_receive
+ * \brief Receive IPC
+ * The program will be asleep until it receive an IPC
+ *
+ * \param data pointer to allocated memory where to put the received message
+ * \param size pointer to the allocated memory size
+ * \param pid pointer to the sender pid, will be set on receive
+ * \return NULL if something wrong append, message data else
+ */
+void *mikro_receive(void *data, size_t *size, size_t *pid);
+
+/**
+ * \fn mikro_send
+ * \brief Send IPC
+ * The program will switch directly to the send process
+ *
+ * \param data pointer to the message data
+ * \param size size of the message
+ * \param pid receiver pid
+ * \return < 0 if something wrong append, 0 else
+ */
+int mikro_send(void *data, size_t size, size_t pid);
+
+/**
+ * \fn mikro_debug
+ * \brief Print a debug message using kernel logger
+ * Only available when kernel is in not in release mode
+ *
+ * \param str pointer to string to display
+ * \return 0
+ */
+int mikro_debug(char *str);
+
+
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+#endif /* !MIKRO_H_ */

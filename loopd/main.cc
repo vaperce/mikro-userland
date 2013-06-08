@@ -6,7 +6,9 @@
  *
  */
 
-extern "C" void _start()
+#include <mikro/mikro.h>
+
+int main(void)
 {
   while (1)
     continue;

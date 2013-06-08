@@ -11,7 +11,7 @@ endif
 
 $(TARGET): $(OBJS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(LD) $(LDFLAGS) -o $@ $^ $(SLIB_DEPS)
+	$(LD) $(LDFLAGS) -o $@ $^
 endif
 
 ifdef TARGET_LIB
@@ -20,7 +20,7 @@ all: $(TARGET_LIB).a
 
 $(TARGET_LIB).a: $(OBJS)
 	@$(ECHO) "\t[AR] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(AR) qs $@ $^
+	$(AR) csr $@ $^
 endif
 endif
 

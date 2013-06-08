@@ -1,0 +1,22 @@
+# Makefile
+
+include ../../Makefile.rules
+
+SRC = string/strlen.c\
+			string/memcpy.c\
+			string/strcmp.c\
+			string/strncmp.c\
+			string/memset.c\
+			_start.c
+
+CFLAGS += -Iinclude/
+CFLAGS += -I../libmikro/include/
+TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikroc
+LIB_TYPE = STATIC
+OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
+DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
+
+include ../../Makefile.common
+-include $(DEPS)
+
+# EOF

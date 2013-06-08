@@ -1,9 +1,7 @@
 #ifndef VESA_H
 # define VESA_H
 
-# ifndef NULL
-#  define NULL ((void*)0x0)
-# endif
+# include <stddef.h>
 
 # define VESA_VBE_1_2 0x0102
 # define VESA_VBE_2   0x0200

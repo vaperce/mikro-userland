@@ -1,4 +1,7 @@
+#include <string.h>
+
 #include "vesa.h"
+
 
 /******** necessary to compile **********/
 
@@ -32,31 +35,6 @@ void *v8086_alloc(unsigned int size)
   (void)size;
   return NULL;
 }
-
-int memcpy(void* des, void *src, unsigned int n)
-{
-  (void)des;
-  (void)src;
-  (void)n;
-  return 0;
-}
-
-int strncmp(void *a, void *b, unsigned int n)
-{
-  (void)a;
-  (void)b;
-  (void)n;
-  return 0;
-}
-
-int strncpy(void *a, void *b, unsigned int n)
-{
-  (void)a;
-  (void)b;
-  (void)n;
-  return 0;
-}
-
 
 /****************************************/
 
@@ -149,7 +127,7 @@ vbe_controller_info *vbe_get_controller_info()
   return ctrl;
 }
 
-void _start(void)
+int main(void)
 {
   vbe_controller_info *ctrl;
   vbe_mode_info       **modes;

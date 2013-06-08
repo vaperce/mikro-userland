@@ -9,7 +9,7 @@
 #ifndef STRING_H_
 # define STRING_H_
 
-# include <mikro/types.h>
+# include <stddef.h>
 
 size_t strlen(const char* s);
 int strcmp(const char* a, const char* b);

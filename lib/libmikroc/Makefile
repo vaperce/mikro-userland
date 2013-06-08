@@ -7,6 +7,7 @@ SRC = string/strlen.c\
 			string/strcmp.c\
 			string/strncmp.c\
 			string/memset.c\
+			string/strncpy.c\
 			_start.c
 
 CFLAGS += -Iinclude/

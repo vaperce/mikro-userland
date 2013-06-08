@@ -5,13 +5,9 @@ REMOVE_BUILD_REGEX=sed 's/[^ ]*build-[^/]*\///g'
 ifdef TARGET
 all: $(TARGET)
 
-ifdef STATIC_LIB_DEPS
-SLIB_DEPS=$(addprefix $(BUILD_ROOT_PATH), $(STATIC_LIB_DEPS))
-endif
-
 $(TARGET): $(OBJS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(LD) $(LDFLAGS) -o $@ $^
+	$(LD) $(LDFLAGS) -o $@ $^ $(SLIB_DEPS)
 endif
 
 ifdef TARGET_LIB

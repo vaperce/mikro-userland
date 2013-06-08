@@ -1,6 +1,6 @@
 # Makefile
 
-include ../Makefile.rules
+include ../../Makefile.rules
 
 SRC = ipc.c debug.c
 
@@ -10,7 +10,7 @@ LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
-include ../Makefile.common
+include ../../Makefile.common
 -include $(DEPS)
 
 # EOF

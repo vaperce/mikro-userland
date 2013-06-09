@@ -59,7 +59,7 @@ void malloc_abort(const char* s)
 #endif
 }
 
-__attribute__((const)) size_t order(size_t l)
+__attribute__((const)) static size_t order(size_t l)
 {
   size_t order = 0;
   size_t current = 1;

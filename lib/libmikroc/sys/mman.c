@@ -15,11 +15,12 @@ void* mmap(void *addr, size_t len, int prot, int flags, int fd, off_t offset)
   (void)flags;
   (void)offset;
 
-  return mikro_mmap(addr, (len / (1 << PAGE_SHIFT) + 1), prot);
+  return mikro_mmap(addr, (len / (1 << PAGE_SHIFT)) + 1, prot);
 }
 
 int munmap(void *addr, size_t len)
 {
   (void)len;
-  return mikro_munmap(addr);
+
+  return !mikro_munmap(addr);
 }

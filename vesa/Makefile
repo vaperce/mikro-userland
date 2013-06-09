@@ -5,7 +5,7 @@ include ../Makefile.rules
 SRC = vesa.c
 
 TARGET = $(BUILD_PATH)vesa
-STATIC_LIB_DEPS = libmikro libmikroc
+STATIC_LIB_DEPS = libmikroc libmikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 

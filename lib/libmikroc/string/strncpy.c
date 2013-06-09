@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-char* strncpy(char *restrict s1, const char *restrict s2, size_t n)
+char* strncpy(char *s1, const char *s2, size_t n)
 {
   for (; *s2 && n; n--, s1++, s2++)
     *s1 = *s2;

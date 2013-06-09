@@ -9,7 +9,7 @@
 #include <sys/mman.h> // For mmap and munmap
 #include <string.h> // For memcpy and memset
 
-#define THREAD_SAFE
+//#define THREAD_SAFE
 
 #ifdef THREAD_SAFE
 # include <pthread.h>

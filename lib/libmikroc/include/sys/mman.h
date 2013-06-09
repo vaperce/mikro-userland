@@ -1,0 +1,25 @@
+/*
+ * File: mman.h
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Mapping related functions
+ *
+ */
+
+#ifndef SYS_MMAN_H_
+# define SYS_MMAN_H_
+
+# include <sys/types.h>
+
+// Just for compat purposes
+// FIXME: Change accordindly for mikro ?
+# define MAP_ANONYMOUS 1
+# define MAP_PRIVATE 2
+# define MAP_FAILED ((void*)-1)
+# define PROT_READ 1
+# define PROT_WRITE 2
+
+void* mmap(void *addr, size_t len, int prot, int flags, int fd, off_t offset);
+int munmap(void *addr, size_t len);
+
+#endif /* !SYS_MMAN_H_ */

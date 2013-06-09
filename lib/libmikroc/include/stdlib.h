@@ -9,9 +9,18 @@
 #ifndef STDLIB_H_
 # define STDLIB_H_
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+
 void* malloc(size_t size);
 void free(void* ptr);
 void* realloc(void* ptr, size_t size);
 void* calloc(size_t nmenb, size_t size);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 
 #endif /* !STDLIB_H_ */

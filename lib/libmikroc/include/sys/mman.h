@@ -22,7 +22,16 @@
 # define PROT_WRITE 2
 # define PROT_EXEC 4
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+
 void* mmap(void *addr, size_t len, int prot, int flags, int fd, off_t offset);
 int munmap(void *addr, size_t len);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 
 #endif /* !SYS_MMAN_H_ */

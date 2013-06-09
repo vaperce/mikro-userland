@@ -11,6 +11,9 @@
 
 # include <sys/types.h>
 
+// FIXME: move this define to another location
+# define PAGE_SHIFT 12
+
 // Just for compat purposes
 // FIXME: Change accordindly for mikro ?
 # define MAP_ANONYMOUS 1

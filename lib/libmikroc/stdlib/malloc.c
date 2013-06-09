@@ -11,6 +11,10 @@
 
 //#define THREAD_SAFE
 
+#ifdef DEBUG
+# include <mikro/mikro.h>
+#endif
+
 #ifdef THREAD_SAFE
 # include <pthread.h>
 pthread_mutex_t malloc_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -46,9 +50,13 @@ pmeta list_heads[PAGE_SHIFT - 1];
 
 void malloc_abort(const char* s)
 {
-  (void)s;
   // write(2, s, strlen(s));
-  // while (1);
+
+#ifdef DEBUG
+  mikro_debug((char*)s);
+  while (1)
+    ;
+#endif
 }
 
 __attribute__((const)) size_t order(size_t l)
@@ -174,7 +182,7 @@ static void* large_malloc(size_t size)
                     MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (ptr == MAP_FAILED)
   {
-    malloc_abort("[MMAP] ERROR\n");
+    malloc_abort("[MALLOC] MMAP ERROR\n");
     return NULL;
   }
   pmeta meta = create_meta(ptr, size);
@@ -213,7 +221,7 @@ static void* buddy_malloc(size_t size)
                     MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (ptr == MAP_FAILED)
   {
-    malloc_abort("[MMAP] ERROR\n");
+    malloc_abort("[MALLOC] MMAP ERROR\n");
     return NULL;
   }
 
@@ -235,7 +243,7 @@ void free(void* ptr)
     MALLOC_UNLOCK;
     if (munmap(meta, meta->len) != 0)
     {
-      malloc_abort("[MUNMAP] ERROR\n");
+      malloc_abort("[FREE] MUNMAP ERROR\n");
     }
     return;
   }

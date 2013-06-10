@@ -13,10 +13,10 @@
 
 int main(void)
 {
-  char* str = (char*)malloc(sizeof (char) * 23);
+  char* str = new char[23];
   memcpy(str, "Userland has a malloc!", 23);
   printf("%s - %x", str, 42);
-  free(str);
+  delete[] str;
 
   while (1)
     continue;

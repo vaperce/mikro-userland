@@ -18,7 +18,8 @@
 #define SYS_SEND 4
 #define SYS_IN 5
 #define SYS_OUT 6
-#define SYS_DEBUG 7
+#define SYS_VM8086 7
+#define SYS_DEBUG 8
 
 
 /* SYSCALL MACROS */

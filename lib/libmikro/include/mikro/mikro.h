@@ -68,6 +68,27 @@ void* mikro_mmap(void* vaddr, const size_t nbPages, u16 flags);
  */
 int mikro_munmap(void* vaddr);
 
+struct VM86Regs
+{
+  u16 di;
+  u16 si;
+  u16 bp;
+  u16 bx;
+  u16 dx;
+  u16 cx;
+  u16 ax;
+};
+
+/**
+ * \fn mikro_vm8086
+ * \brief Virtual 8086 interrupt syscall
+ *
+ * \param regs V8086 registries set before interrupt
+ * \param intNum V8086 interrupt number
+ * \return < 0 if something went wrong
+ */
+int mikro_vm8086(struct VM86Regs *regs, u8 intNum);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

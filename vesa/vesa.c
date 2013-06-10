@@ -1,13 +1,6 @@
 #include <string.h>
 #include "vesa.h"
 
-int printf(char *str, ...)
-{
-  mikro_debug(str);
-
-  return 0;
-}
-
 void *v8086_alloc(unsigned int size)
 {
   static char *base = NULL;
@@ -54,18 +47,18 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
     regs.cx = ctrl_modes[i];
     regs.di = (unsigned int)mode_tmp & 0xFFFF;
     if (mikro_vm8086(&regs, 0x10) < 0)
-      printf("Go to hell!");
+      VESA_PRINT("Go to hell!");
 
     if (regs.ax != VESA_VMD_GOOD)
     {
-      printf("VESA: can't get a mode %d\n", i);
+      VESA_PRINT("can't get a mode %d\n", i);
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }
 
     if ((mode_tmp->attributes & VESA_ATT_LFB) != VESA_ATT_LFB)
     {
-      printf("VESA: mode is don't have LFB\n");
+      VESA_PRINT("mode is don't have LFB\n");
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }
@@ -73,7 +66,7 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
     if (mode_tmp->memory_model != VESA_MODE_PACKED_PIX &&
         mode_tmp->memory_model != VESA_MODE_DIRECT_COLOR)
     {
-      printf("VESA: bad mode memory model %d\n", mode_tmp->memory_model);
+      VESA_PRINT("bad mode memory model %d\n", mode_tmp->memory_model);
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }
@@ -96,11 +89,11 @@ vbe_controller_info *vbe_get_controller_info()
   regs.ax = VESA_CMD_CTRL_INFO;
   regs.di = (unsigned int)ctrl & 0x0000FFFF;
   if (mikro_vm8086(&regs, 0x10) < 0)
-    printf("Go to hell! 2");
+    VESA_PRINT("Go to hell! 2");
 
   if (regs.ax != VESA_VMD_GOOD || strncmp(ctrl->signature, "VESA", 4) != 0)
   {
-    printf("VESA: vesa is not supported: can't get good VBE\n");
+    VESA_PRINT("vesa is not supported: can't get good VBE\n");
     return NULL;
   }
 
@@ -110,7 +103,7 @@ vbe_controller_info *vbe_get_controller_info()
     case VESA_VBE_3:
       break;
     default:
-      printf("VESA: unknowned version %d\n", ctrl->version);
+      VESA_PRINT("unknowned version %d\n", ctrl->version);
       return NULL;
   }
 
@@ -122,6 +115,7 @@ int main(void)
   vbe_controller_info *ctrl;
   vbe_mode_info       **modes;
 
+  VESA_PRINT("init driver\n");
   ctrl = vbe_get_controller_info();
   if (ctrl == NULL)
     goto error;
@@ -134,13 +128,13 @@ int main(void)
   {
     if (modes[i] == (VESA_MODE_INFO_NONE))
       continue;
-    printf("[%d] h:%d w:%d\n", i, modes[i]->res_x, modes[i]->res_y);
+    VESA_PRINT("[%d] h:%d w:%d\n", i, modes[i]->res_x, modes[i]->res_y);
   }
 
   while (1); //Receive?
 
 error:
-  printf("A fatal error has been ocurred\n");
+  VESA_PRINT("A fatal error has been ocurred\n");
   while (1);
   //code not recheable
 }

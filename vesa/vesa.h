@@ -4,7 +4,10 @@
 # include <mikro/mikro.h>
 # include <stddef.h>
 # include <stdlib.h>
+# include <stdio.h>
 # include <sys/mman.h>
+
+# define VESA_PRINT(format, ...) printf("[VESA] " format, ##__VA_ARGS__)
 
 # define VESA_MMAP_BASE_ADDR 0x3000
 

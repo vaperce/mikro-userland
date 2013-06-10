@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-void* memcpy(void *restrict s1, const void *restrict s2, size_t n)
+void* memcpy(void *s1, const void *s2, size_t n)
 {
   char* s1c = (char*)s1;
   char* s2c = (char*)s2;

@@ -5,7 +5,7 @@ include ../Makefile.rules
 SRC = main.cc
 
 TARGET = $(BUILD_PATH)loopd
-STATIC_LIB_DEPS = libmikro libmikroc
+STATIC_LIB_DEPS = libmikroc libmikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 

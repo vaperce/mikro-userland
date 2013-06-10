@@ -48,7 +48,25 @@ int mikro_send(void *data, size_t size, size_t pid);
  */
 int mikro_debug(char *str);
 
+/**
+ * \fn mikro_mmap
+ * \brief Map a new page in current address space
+ *
+ * \param vaddr desired addr
+ * \param nbPages number of pages to map
+ * \param flags rights requested on pages
+ * \return addr of the new mapped page
+ */
+void* mikro_mmap(void* vaddr, const size_t nbPages, u16 flags);
 
+/**
+ * \fn mikro_munmap
+ * \brief Unmap a page in current address space
+ *
+ * \param vaddr page to unmap
+ * \return < 0 if something went wrong
+ */
+int mikro_munmap(void* vaddr);
 
 #ifdef __cplusplus
 }

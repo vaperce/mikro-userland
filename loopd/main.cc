@@ -7,9 +7,16 @@
  */
 
 #include <mikro/mikro.h>
+#include <stdlib.h>
+#include <string.h>
 
 int main(void)
 {
+  char* str = (char*)malloc(sizeof (char) * 23);
+  memcpy(str, "Userland has a malloc!", 23);
+  mikro_debug(str);
+  free(str);
+
   while (1)
     continue;
 }

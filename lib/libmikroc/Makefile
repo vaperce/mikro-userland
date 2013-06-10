@@ -10,6 +10,9 @@ SRC = string/strlen.c\
 			string/strncpy.c\
 			stdlib/malloc.c\
 			sys/mman.c\
+			stdio/buffer_internal.c\
+			stdio/itoa_base.c\
+			stdio/printf.c\
 			_start.c
 
 CFLAGS += -Iinclude/

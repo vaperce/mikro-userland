@@ -9,6 +9,8 @@
 #ifndef STDLIB_H_
 # define STDLIB_H_
 
+# include <stddef.h>
+
 #ifdef __cplusplus
 extern "C"
 {

@@ -1,6 +1,19 @@
 #include <string.h>
 #include "vesa.h"
 
+static char*  mmap_base = NULL;
+
+void vesa_exit(void)
+{
+  if (mmap_base)
+  {
+    munmap(mmap_base, VESA_MMAP_SIZE);
+  }
+
+  VESA_PRINT("vesa_exit()\n");
+  while (1);
+}
+
 void *v8086_alloc(unsigned int size)
 {
   static char *base = NULL;
@@ -9,12 +22,23 @@ void *v8086_alloc(unsigned int size)
   if (!base)
   {
     base = mmap((void *) VESA_MMAP_BASE_ADDR,
-                4096,
+                VESA_MMAP_SIZE,
                 PROT_READ | PROT_WRITE,
                 MAP_PRIVATE,
                 0,
                 0);
+/* wating MAP_FAILED definition
+**  if (base == MAP_FAILED)
+**    VESA_EXIT("mmap failed\n");
+*/
+    mmap_base = base;
+
+    if (mmap_base != (void*)VESA_MMAP_BASE_ADDR)
+      VESA_EXIT("mmap don't return the needed address\n");
   }
+
+  if (mmap_base + VESA_MMAP_SIZE < base + size)
+    VESA_EXIT("Limit of v8086 allocation reatched");
 
   res = base;
   base += size;
@@ -47,7 +71,11 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
     regs.cx = ctrl_modes[i];
     regs.di = (unsigned int)mode_tmp & 0xFFFF;
     if (mikro_vm8086(&regs, 0x10) < 0)
-      VESA_PRINT("Go to hell!");
+    {
+      VESA_PRINT("syscall vm8086 failed to get mode!");
+      modes[i] = VESA_MODE_INFO_NONE;
+      continue;
+    }
 
     if (regs.ax != VESA_VMD_GOOD)
     {
@@ -89,13 +117,10 @@ vbe_controller_info *vbe_get_controller_info()
   regs.ax = VESA_CMD_CTRL_INFO;
   regs.di = (unsigned int)ctrl & 0x0000FFFF;
   if (mikro_vm8086(&regs, 0x10) < 0)
-    VESA_PRINT("Go to hell! 2");
+    VESA_EXIT("syscall vm8086 for get ctrl failed\n");
 
   if (regs.ax != VESA_VMD_GOOD || strncmp(ctrl->signature, "VESA", 4) != 0)
-  {
-    VESA_PRINT("vesa is not supported: can't get good VBE\n");
-    return NULL;
-  }
+    VESA_EXIT("vesa is not supported: can't get good VBE\n");
 
   switch (ctrl->version) {
     case VESA_VBE_1_2:
@@ -115,7 +140,7 @@ int main(void)
   vbe_controller_info *ctrl;
   vbe_mode_info       **modes;
 
-  VESA_PRINT("init driver\n");
+  VESA_PRINT("Init\n");
   ctrl = vbe_get_controller_info();
   if (ctrl == NULL)
     goto error;
@@ -134,7 +159,6 @@ int main(void)
   while (1); //Receive?
 
 error:
-  VESA_PRINT("A fatal error has been ocurred\n");
-  while (1);
+  VESA_EXIT("A fatal error has been ocurred\n");
   //code not recheable
 }

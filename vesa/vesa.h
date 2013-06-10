@@ -7,9 +7,17 @@
 # include <stdio.h>
 # include <sys/mman.h>
 
-# define VESA_PRINT(format, ...) printf("[VESA] " format, ##__VA_ARGS__)
+# define VESA_TAG "[VESA] "
+# define VESA_PRINT(format, ...) printf(VESA_TAG format, ##__VA_ARGS__)
+# define VESA_EXIT(format, ...)                     \
+  {                                                 \
+    printf(VESA_TAG "[ERR] " format, ##__VA_ARGS__); \
+    vesa_exit();                                    \
+  }
 
-# define VESA_MMAP_BASE_ADDR 0x3000
+
+# define VESA_MMAP_BASE_ADDR  0x3000
+# define VESA_MMAP_SIZE       0x1000
 
 # define VESA_VBE_1_2 0x0102
 # define VESA_VBE_2   0x0200

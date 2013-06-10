@@ -17,7 +17,7 @@
 # include <mikro/mikro.h>
 #endif
 
-#define BUFF_SIZE 4096
+#define BUFF_SIZE 1024
 
 static void handle_int(s_buff *buff, char mode, int n)
 {
@@ -30,7 +30,7 @@ static void handle_int(s_buff *buff, char mode, int n)
     itoa_base(n, s, 10);
 
   if (mode == 'u')
-    itoa_base(u, s, 10);
+    uitoa_base(u, s, 10);
 
   if (mode == 'x')
     itoa_base(n, s, 16);

@@ -6,13 +6,23 @@
  *
  */
 
+static char ref[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+static void reverse_string(char* dst, const char* src, int cpt)
+{
+  int i = 0;
+
+  for (cpt--; cpt >= 0; cpt--, i++)
+    dst[i] = src[cpt];
+
+  dst[i] = 0;
+}
+
 void itoa_base(int n, char *s, int base)
 {
-  int  cpt = 0;
-  int  i = 0;
-  int  neg = 0;
-  char buff[20];
-  char ref[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+  unsigned int cpt = 0;
+  char neg = 0;
+  char buff[32];
 
   if (n < 0)
   {
@@ -28,10 +38,25 @@ void itoa_base(int n, char *s, int base)
   }
 
   if (neg)
-    s[i++] = '-';
+  {
+    *s = '-';
+    s++;
+  }
 
-  for (cpt--; cpt >= 0; cpt--, i++)
-    s[i] = buff[cpt];
+  reverse_string(s, buff, cpt);
+}
 
-  s[i] = '\0';
+void uitoa_base(unsigned int n, char *s, int base)
+{
+  unsigned int cpt = 0;
+  char buff[32];
+
+  while (n > 0)
+  {
+    buff[cpt] = ref[n % base];
+    n /= base;
+    cpt++;
+  }
+
+  reverse_string(s, buff, cpt);
 }

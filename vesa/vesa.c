@@ -1,42 +1,32 @@
 #include <string.h>
-
 #include "vesa.h"
 
-
-/******** necessary to compile **********/
-
-typedef struct {
-  short ax;
-  short di;
-  short cx;
-  short es;
-} v8086_regs;
-
-void v8086_int(unsigned int cmd, v8086_regs *regs)
+int printf(char *str, ...)
 {
-  (void)cmd;
-  (void)regs;
-}
+  mikro_debug(str);
 
-int printf(const char *str, ...)
-{
-  (void)str;
   return 0;
-}
-
-void *alloc(unsigned int size)
-{
-  (void)size;
-  return NULL;
 }
 
 void *v8086_alloc(unsigned int size)
 {
-  (void)size;
-  return NULL;
-}
+  static char *base = NULL;
+  char        *res;
 
-/****************************************/
+  if (!base)
+  {
+    base = mmap((void *) VESA_MMAP_BASE_ADDR,
+                4096,
+                PROT_READ | PROT_WRITE,
+                MAP_PRIVATE,
+                0,
+                0);
+  }
+
+  res = base;
+  base += size;
+  return res;
+}
 
 vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
 {
@@ -44,7 +34,7 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
   short           *ctrl_modes;
   vbe_mode_info   **modes;
   vbe_mode_info   *mode_tmp;
-  v8086_regs      regs;
+  struct VM86Regs regs;
 
   ctrl_modes = V86_REALPOINTER(ctrl->videomodes[0], ctrl->videomodes[1]);
 
@@ -54,7 +44,7 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
   if (!modes_count)
     return NULL;
 
-  modes = alloc(sizeof(vbe_mode_info*) * (modes_count + 1));
+  modes = malloc(sizeof(vbe_mode_info*) * (modes_count + 1));
   modes[modes_count] = NULL;
   mode_tmp = v8086_alloc(sizeof(vbe_mode_info));
 
@@ -62,9 +52,9 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
   {
     regs.ax = VESA_CMD_MODE_INFO;
     regs.cx = ctrl_modes[i];
-    regs.es = 0x0000;
     regs.di = (unsigned int)mode_tmp & 0xFFFF;
-    v8086_int(0x10, &regs);
+    if (mikro_vm8086(&regs, 0x10) < 0)
+      printf("Go to hell!");
 
     if (regs.ax != VESA_VMD_GOOD)
     {
@@ -88,7 +78,7 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
       continue;
     }
 
-    modes[i] = alloc(sizeof(vbe_mode_info));
+    modes[i] = malloc(sizeof(vbe_mode_info));
     memcpy(modes[i], mode_tmp, sizeof(vbe_mode_info));
   }
 
@@ -98,19 +88,19 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
 vbe_controller_info *vbe_get_controller_info()
 {
   vbe_controller_info *ctrl;
-  v8086_regs          regs;
+  struct VM86Regs     regs;
 
   //ctrl = low_addr
   ctrl = (vbe_controller_info*)v8086_alloc(sizeof(vbe_controller_info));
   strncpy(ctrl->signature, "VBE2", 4);
   regs.ax = VESA_CMD_CTRL_INFO;
-  regs.es = 0x0000;
   regs.di = (unsigned int)ctrl & 0x0000FFFF;
-  v8086_int(0x10, &regs);
+  if (mikro_vm8086(&regs, 0x10) < 0)
+    printf("Go to hell! 2");
 
   if (regs.ax != VESA_VMD_GOOD || strncmp(ctrl->signature, "VESA", 4) != 0)
   {
-    printf("VESA: vesa is not supported: can't get god VBE\n");
+    printf("VESA: vesa is not supported: can't get good VBE\n");
     return NULL;
   }
 

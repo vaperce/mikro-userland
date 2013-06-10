@@ -1,7 +1,12 @@
 #ifndef VESA_H
 # define VESA_H
 
+# include <mikro/mikro.h>
 # include <stddef.h>
+# include <stdlib.h>
+# include <sys/mman.h>
+
+# define VESA_MMAP_BASE_ADDR 0x3000
 
 # define VESA_VBE_1_2 0x0102
 # define VESA_VBE_2   0x0200

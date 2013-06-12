@@ -28,7 +28,7 @@
 
 # define VESA_VMD_GOOD 0x004F
 
-# define V86_REALPOINTER(seg, off) ((void*)((seg << 4) & off))
+# define V86_REALPOINTER(seg, off) ((void*)((seg << 4) + off))
 
 # define VESA_MODE_TEXT         0x00
 # define VESA_MODE_CGA_GRAPHICS 0x01

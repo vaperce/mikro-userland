@@ -48,21 +48,22 @@ void *v8086_alloc(unsigned int size)
 vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
 {
   int             modes_count = 0;
-  short           *ctrl_modes;
+  unsigned short  *ctrl_modes;
   vbe_mode_info   **modes;
   vbe_mode_info   *mode_tmp;
   struct VM86Regs regs;
 
-  ctrl_modes = V86_REALPOINTER(ctrl->videomodes[0], ctrl->videomodes[1]);
+  ctrl_modes = V86_REALPOINTER(ctrl->videomodes[1], ctrl->videomodes[0]);
 
-  for (int i = 0; ctrl_modes[i] != 0xFFFF; i++)
-    modes_count++;
+  for (; ctrl_modes[modes_count] != 0xFFFF; modes_count++)
+    ;
 
   if (!modes_count)
     return NULL;
 
-  modes = malloc(sizeof(vbe_mode_info*) * (modes_count + 1));
+  modes = malloc(sizeof(vbe_mode_info*) * modes_count);
   modes[modes_count] = NULL;
+  v8086_alloc(modes_count * 2);
   mode_tmp = v8086_alloc(sizeof(vbe_mode_info));
 
   for (int i = 0; i < modes_count; i++)

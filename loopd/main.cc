@@ -15,7 +15,7 @@ int main(void)
 {
   char* str = (char*)malloc(sizeof (char) * 23);
   memcpy(str, "Userland has a malloc!", 23);
-  printf("%s", str);
+  printf("%s - %x", str, 42);
   free(str);
 
   while (1)

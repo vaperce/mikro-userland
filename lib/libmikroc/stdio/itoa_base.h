@@ -10,5 +10,6 @@
 # define ITOA_BASE_H_
 
 void itoa_base(int n, char *s, int base);
+void uitoa_base(unsigned int n, char *s, int base);
 
 #endif /* !ITOA_BASE_H_ */

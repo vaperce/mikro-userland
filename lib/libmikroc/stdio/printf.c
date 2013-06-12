@@ -17,7 +17,7 @@
 # include <mikro/mikro.h>
 #endif
 
-#define BUFF_SIZE 4096
+#define BUFF_SIZE 1024
 
 static void handle_int(s_buff *buff, char mode, int n)
 {
@@ -30,7 +30,7 @@ static void handle_int(s_buff *buff, char mode, int n)
     itoa_base(n, s, 10);
 
   if (mode == 'u')
-    itoa_base(u, s, 10);
+    uitoa_base(u, s, 10);
 
   if (mode == 'x')
     itoa_base(n, s, 16);
@@ -42,14 +42,14 @@ static void handle_int(s_buff *buff, char mode, int n)
   free(s);
 }
 
-static void handle_string(s_buff *buff, va_list args, char mode)
+static void handle_string(s_buff *buff, va_list* args, char mode)
 {
   char *p = NULL;
   char c = 0;
 
   if (mode == 's')
   {
-    p = va_arg(args, char*);
+    p = va_arg(*args, char*);
     if (p == NULL)
       add_string(buff, "(null)", 6);
     else
@@ -59,13 +59,13 @@ static void handle_string(s_buff *buff, va_list args, char mode)
   if (mode == 'c')
   {
     /* Must be int here */
-    c = va_arg(args, int);
+    c = va_arg(*args, int);
     add_char(buff, c);
     return;
   }
 }
 
-static void replace_args(s_buff *buff, va_list args, char mode)
+static void replace_args(s_buff *buff, va_list* args, char mode)
 {
   int          ints = 0;
 
@@ -81,7 +81,7 @@ static void replace_args(s_buff *buff, va_list args, char mode)
   }
   if (mode == 'd' || mode == 'o' || mode == 'x' || mode == 'u')
   {
-    ints = va_arg(args, int);
+    ints = va_arg(*args, int);
     handle_int(buff, mode, ints);
     return;
   }
@@ -92,7 +92,7 @@ static void replace_args(s_buff *buff, va_list args, char mode)
   }
 }
 
-static char *parse_string(const char *format, va_list args, int *bytes)
+static char *parse_string(const char *format, va_list* args, int *bytes)
 {
   int          i = 0;
   s_buff       *buff;
@@ -120,7 +120,7 @@ int printf(const char *format, ...)
 
   va_start(args, format);
 
-  res = parse_string(format, args, &i);
+  res = parse_string(format, &args, &i);
 #ifdef DEBUG
   mikro_debug(res);
 #endif

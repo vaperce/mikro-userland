@@ -12,4 +12,9 @@ SLIB_FOLDER = $(addprefix $(BUILD_ROOT_PATH), $(LIB_FOLDER))
 SLIB_LIST = $(subst lib, -l, $(STATIC_LIB_DEPS))
 SLIB_DEPS += -L$(SLIB_FOLDER) $(SLIB_LIST)
 
+SLIB_COMPILE_DEPS += $(foreach lib, $(STATIC_LIB_DEPS), \
+											$(addprefix \
+												$(addprefix $(BUILD_ROOT_PATH)$(LIB_FOLDER), $(lib)), \
+												.a))
+
 # EOF

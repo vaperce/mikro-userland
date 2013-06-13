@@ -104,6 +104,8 @@ __attribute__((const)) static size_t order(size_t l)
 
 static void add_to_free_list(pmeta new)
 {
+  MALLOC_LOCK;
+
   pmeta list_head = list_heads[order(GET_SIZE(new)) - MIN_SHIFT];
   SET_FREE(new);
 
@@ -112,10 +114,14 @@ static void add_to_free_list(pmeta new)
   if (list_head)
     list_head->data.free.prev = new;
   list_head = new;
+
+  MALLOC_UNLOCK;
 }
 
 static void remove_from_free_list(pmeta to_del)
 {
+  MALLOC_LOCK;
+
   pmeta list_head = list_heads[order(GET_SIZE(to_del)) - MIN_SHIFT];
   SET_INUSE(to_del);
 
@@ -125,6 +131,8 @@ static void remove_from_free_list(pmeta to_del)
     to_del->data.free.next->data.free.prev = to_del->data.free.prev;
   if (to_del->data.free.prev)
     to_del->data.free.prev->data.free.next = to_del->data.free.next;
+
+  MALLOC_UNLOCK;
 }
 
 static size_t round_up_binary(size_t n)
@@ -218,6 +226,8 @@ static void* large_malloc(size_t size)
 
 static pmeta find_free_block(size_t size)
 {
+  MALLOC_LOCK;
+
   size_t current = order(size) - MIN_SHIFT;
   size_t max = PAGE_SHIFT - 2;
 
@@ -227,10 +237,12 @@ static pmeta find_free_block(size_t size)
     if (block)
     {
       remove_from_free_list(block);
+      MALLOC_UNLOCK;
       return block;
     }
   }
 
+  MALLOC_UNLOCK;
   return NULL;
 }
 
@@ -261,23 +273,18 @@ void free(void* ptr)
   if (ptr == NULL)
     return;
 
-  MALLOC_LOCK;
   pmeta meta = get_meta(ptr);
   meta = fusion(meta, PAGE_SIZE);
   if (GET_SIZE(meta) >= PAGE_SIZE)
   {
-    MALLOC_UNLOCK;
     if (munmap(meta, GET_SIZE(meta)) != 0)
     {
       malloc_abort("[FREE] MUNMAP ERROR\n");
     }
     return;
   }
-  else
-  {
-    add_to_free_list(meta);
-  }
-  MALLOC_UNLOCK;
+
+  add_to_free_list(meta);
 }
 
 static size_t internal_size(size_t size)
@@ -309,9 +316,7 @@ void* malloc(size_t size)
     return ptr;
   }
 
-  MALLOC_LOCK;
   ptr = buddy_malloc(size);
-  MALLOC_UNLOCK;
   return ptr;
 }
 
@@ -340,25 +345,20 @@ void* realloc(void* ptr, size_t size)
     }
     else if (size > GET_SIZE(meta))
     {
-      MALLOC_LOCK;
       size_t previous_size = GET_SIZE(meta) - META_SIZE;
       meta = fusion(meta, size);
       if (GET_SIZE(meta) == size)
       {
         SET_INUSE(meta);
-        MALLOC_UNLOCK;
 
         if (ptr != meta->data.user)
           memcpy(meta->data.user, ptr, previous_size);
         return meta->data.user;
       }
-      MALLOC_UNLOCK;
     }
     else
     {
-      MALLOC_LOCK;
       meta = split(meta, size);
-      MALLOC_UNLOCK;
       return meta->data.user;
     }
   }

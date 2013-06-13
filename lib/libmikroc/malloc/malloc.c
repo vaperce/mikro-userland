@@ -70,7 +70,7 @@ pmeta list_heads[PAGE_SHIFT - 1];
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
-void malloc_abort(const char* s)
+static void malloc_abort(const char* s)
 {
 #ifdef DEBUG
 # ifdef __MIKRO__

@@ -383,6 +383,8 @@ void* calloc(size_t nmenb, size_t size)
     return NULL;
 
   ptr = malloc(mem_size);
+  if (!ptr)
+    return NULL;
   memset(ptr, 0, mem_size);
   return ptr;
 }

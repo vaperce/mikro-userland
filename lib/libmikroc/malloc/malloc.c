@@ -34,27 +34,39 @@ pthread_mutex_t malloc_mutex = PTHREAD_MUTEX_INITIALIZER;
 #define MIN_SHIFT 5
 #define MIN_SIZE (1 << MIN_SHIFT)
 
+struct malloc_meta;
+
+struct malloc_list
+{
+  struct malloc_meta* next;
+  struct malloc_meta* prev;
+};
+
+union malloc_data
+{
+  struct malloc_list free;
+  char user[0];
+};
+
 // This struct has to be aligned on a machine word
 struct malloc_meta
 {
-  size_t len;
-  struct malloc_meta* next;
-  struct malloc_meta* prev;
-  char data[0];
+  size_t size;
+  union malloc_data data;
 };
 
 typedef struct malloc_meta* pmeta;
 
 pmeta list_heads[PAGE_SHIFT - 1];
 
-#define META_SIZE (sizeof (struct malloc_meta))
+#define META_SIZE (sizeof (size_t))
 
 #define MAX_SHIFT_BIT ((size_t)1 << ((sizeof (size_t) * 8) - 1))
-#define SET_INUSE(pmeta) (pmeta->len &= ~MAX_SHIFT_BIT)
-#define SET_FREE(pmeta) (pmeta->len |= MAX_SHIFT_BIT)
-#define IS_FREE(pmeta) (pmeta->len & MAX_SHIFT_BIT)
-#define GET_SIZE(pmeta) (pmeta->len & ~MAX_SHIFT_BIT)
-#define SET_SIZE(pmeta, size) (pmeta->len = IS_FREE(pmeta) | (size))
+#define SET_INUSE(P) (P->size &= ~MAX_SHIFT_BIT)
+#define SET_FREE(P) (P->size |= MAX_SHIFT_BIT)
+#define IS_FREE(P) (P->size & MAX_SHIFT_BIT)
+#define GET_SIZE(P) (P->size & ~MAX_SHIFT_BIT)
+#define SET_SIZE(P, NSIZE) (P->size = IS_FREE(P) | (NSIZE))
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
@@ -95,10 +107,10 @@ static void add_to_free_list(pmeta new)
   pmeta list_head = list_heads[order(GET_SIZE(new)) - MIN_SHIFT];
   SET_FREE(new);
 
-  new->next = list_head;
-  new->prev = NULL;
+  new->data.free.next = list_head;
+  new->data.free.prev = NULL;
   if (list_head)
-    list_head->prev = new;
+    list_head->data.free.prev = new;
   list_head = new;
 }
 
@@ -108,11 +120,11 @@ static void remove_from_free_list(pmeta to_del)
   SET_INUSE(to_del);
 
   if (list_head == to_del)
-    list_head = to_del->next;
-  if (to_del->next)
-    to_del->next->prev = to_del->prev;
-  if (to_del->prev)
-    to_del->prev->next = to_del->next;
+    list_head = to_del->data.free.next;
+  if (to_del->data.free.next)
+    to_del->data.free.next->data.free.prev = to_del->data.free.prev;
+  if (to_del->data.free.prev)
+    to_del->data.free.prev->data.free.next = to_del->data.free.next;
 }
 
 static size_t round_up_binary(size_t n)
@@ -201,7 +213,7 @@ static void* large_malloc(size_t size)
   }
   pmeta meta = create_meta(ptr, size);
 
-  return meta->data;
+  return meta->data.user;
 }
 
 static pmeta find_free_block(size_t size)
@@ -228,7 +240,7 @@ static void* buddy_malloc(size_t size)
   if (block)
   {
     block = split(block, size);
-    return block->data;
+    return block->data.user;
   }
 
   void* ptr = mmap(0, size, PROT_READ | PROT_WRITE,
@@ -241,7 +253,7 @@ static void* buddy_malloc(size_t size)
 
   pmeta meta = create_meta(ptr, PAGE_SIZE);
   meta = split(meta, size);
-  return meta->data;
+  return meta->data.user;
 }
 
 void free(void* ptr)
@@ -255,7 +267,7 @@ void free(void* ptr)
   if (GET_SIZE(meta) >= PAGE_SIZE)
   {
     MALLOC_UNLOCK;
-    if (munmap(meta, meta->len) != 0)
+    if (munmap(meta, GET_SIZE(meta)) != 0)
     {
       malloc_abort("[FREE] MUNMAP ERROR\n");
     }
@@ -336,9 +348,9 @@ void* realloc(void* ptr, size_t size)
         SET_INUSE(meta);
         MALLOC_UNLOCK;
 
-        if (ptr != meta->data)
-          memcpy(meta->data, ptr, previous_size);
-        return meta->data;
+        if (ptr != meta->data.user)
+          memcpy(meta->data.user, ptr, previous_size);
+        return meta->data.user;
       }
       MALLOC_UNLOCK;
     }
@@ -347,7 +359,7 @@ void* realloc(void* ptr, size_t size)
       MALLOC_LOCK;
       meta = split(meta, size);
       MALLOC_UNLOCK;
-      return meta->data;
+      return meta->data.user;
     }
   }
 

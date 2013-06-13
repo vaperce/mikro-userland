@@ -21,6 +21,9 @@ void free(void* ptr);
 void* realloc(void* ptr, size_t size);
 void* calloc(size_t nmenb, size_t size);
 
+__attribute__((noreturn)) void abort(void);
+__attribute__((noreturn)) void abort_print(const char* str);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

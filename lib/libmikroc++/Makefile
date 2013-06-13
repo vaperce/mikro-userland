@@ -4,7 +4,7 @@ include ../../Makefile.rules
 
 SRC = new.cc
 
-CFLAGS += -I../libmikroc/include/
+CXXFLAGS += -I../libmikroc/include/
 TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikroc++
 LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o))

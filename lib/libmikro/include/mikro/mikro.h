@@ -46,7 +46,7 @@ int mikro_send(void *data, size_t size, size_t pid);
  * \param str pointer to string to display
  * \return 0
  */
-int mikro_debug(char *str);
+int mikro_debug(const char *str);
 
 /**
  * \fn mikro_mmap

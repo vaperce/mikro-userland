@@ -5,7 +5,7 @@ REMOVE_BUILD_REGEX=sed 's/[^ ]*build-[^/]*\///g'
 ifdef TARGET
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
+$(TARGET): $(OBJS) $(SLIB_COMPILE_DEPS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(LD) $(LDFLAGS) -o $@ $^ $(SLIB_DEPS)
 endif

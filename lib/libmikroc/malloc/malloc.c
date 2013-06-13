@@ -40,7 +40,6 @@ struct malloc_meta
   size_t len;
   struct malloc_meta* next;
   struct malloc_meta* prev;
-  size_t free;
   char data[0];
 };
 
@@ -49,6 +48,15 @@ typedef struct malloc_meta* pmeta;
 pmeta list_heads[PAGE_SHIFT - 1];
 
 #define META_SIZE (sizeof (struct malloc_meta))
+
+#define MAX_SHIFT_BIT ((size_t)1 << ((sizeof (size_t) * 8) - 1))
+#define SET_INUSE(pmeta) (pmeta->len &= ~MAX_SHIFT_BIT)
+#define SET_FREE(pmeta) (pmeta->len |= MAX_SHIFT_BIT)
+#define IS_FREE(pmeta) (pmeta->len & MAX_SHIFT_BIT)
+#define GET_SIZE(pmeta) (pmeta->len & ~MAX_SHIFT_BIT)
+#define SET_SIZE(pmeta, size) (pmeta->len = IS_FREE(pmeta) | (size))
+
+#define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
 void malloc_abort(const char* s)
 {
@@ -84,8 +92,8 @@ __attribute__((const)) static size_t order(size_t l)
 
 static void add_to_free_list(pmeta new)
 {
-  pmeta list_head = list_heads[order(new->len) - MIN_SHIFT];
-  new->free = 1;
+  pmeta list_head = list_heads[order(GET_SIZE(new)) - MIN_SHIFT];
+  SET_FREE(new);
 
   new->next = list_head;
   new->prev = NULL;
@@ -96,8 +104,8 @@ static void add_to_free_list(pmeta new)
 
 static void remove_from_free_list(pmeta to_del)
 {
-  pmeta list_head = list_heads[order(to_del->len) - MIN_SHIFT];
-  to_del->free = 0;
+  pmeta list_head = list_heads[order(GET_SIZE(to_del)) - MIN_SHIFT];
+  SET_INUSE(to_del);
 
   if (list_head == to_del)
     list_head = to_del->next;
@@ -126,26 +134,27 @@ static size_t size_to_page_number(size_t size)
 static pmeta create_meta(void* p, size_t l)
 {
   pmeta meta = (pmeta)p;
-  meta->len = l;
-  meta->free = 0;
+  SET_SIZE(meta, l);
+  SET_INUSE(meta);
   return meta;
 }
 
-static pmeta create_buddy(pmeta b)
+static void create_buddy(pmeta b)
 {
   size_t buddy = (size_t)b;
-  b->len >>= 1;
-  buddy += b->len;
+  size_t size = GET_SIZE(b);
+  size >>= 1;
+  SET_SIZE(b, size);
+  buddy += size;
   pmeta buddy_meta = (pmeta)buddy;
-  buddy_meta->len = b->len;
-
-  return buddy_meta;
+  SET_SIZE(buddy_meta, size);
+  add_to_free_list(buddy_meta);
 }
 
 static pmeta find_buddy(pmeta s)
 {
   size_t addr = (size_t)s;
-  addr ^= s->len;
+  addr ^= GET_SIZE(s);
 
   return (pmeta)(addr);
 }
@@ -158,27 +167,26 @@ static pmeta get_meta(void* ptr)
 
 static pmeta split(pmeta b, size_t s)
 {
-  if (b->len == s || b->len == MIN_SIZE)
+  if (GET_SIZE(b) == s || GET_SIZE(b) == MIN_SIZE)
     return b;
 
-  pmeta buddy = create_buddy(b);
-  add_to_free_list(buddy);
+  create_buddy(b);
 
   return split(b, s);
 }
 
 static pmeta fusion(pmeta b, size_t s)
 {
-  if (b->len >= PAGE_SIZE || b->len == s)
+  if (GET_SIZE(b) >= PAGE_SIZE || GET_SIZE(b) == s)
     return b;
 
   pmeta buddy = find_buddy(b);
-  if (!buddy->free || buddy->len != b->len)
+  if (!IS_FREE(b) || GET_SIZE(buddy) != GET_SIZE(b))
     return b;
 
   remove_from_free_list(buddy);
   pmeta left_buddy = MIN(b, buddy);
-  left_buddy->len <<= 1;
+  SET_SIZE(left_buddy, GET_SIZE(left_buddy) << 1);
   return fusion(left_buddy, s);
 }
 
@@ -244,7 +252,7 @@ void free(void* ptr)
   MALLOC_LOCK;
   pmeta meta = get_meta(ptr);
   meta = fusion(meta, PAGE_SIZE);
-  if (meta->len >= PAGE_SIZE)
+  if (GET_SIZE(meta) >= PAGE_SIZE)
   {
     MALLOC_UNLOCK;
     if (munmap(meta, meta->len) != 0)
@@ -255,7 +263,6 @@ void free(void* ptr)
   }
   else
   {
-    meta->free = 1;
     add_to_free_list(meta);
   }
   MALLOC_UNLOCK;
@@ -282,6 +289,8 @@ void* malloc(size_t size)
   void* ptr = NULL;
   size = internal_size(size);
 
+  if (size > MALLOC_MAX_SIZE)
+    return NULL;
   if (size > PAGE_SIZE)
   {
     ptr = large_malloc(size);
@@ -308,20 +317,23 @@ void* realloc(void* ptr, size_t size)
   size = internal_size(size);
   pmeta meta = get_meta(ptr);
 
+  if (size > MALLOC_MAX_SIZE)
+    return NULL;
+
   if (size <= PAGE_SIZE)
   {
-    if (size == meta->len)
+    if (size == GET_SIZE(meta))
     {
       return ptr;
     }
-    else if (size > meta->len)
+    else if (size > GET_SIZE(meta))
     {
       MALLOC_LOCK;
-      size_t previous_size = meta->len - META_SIZE;
+      size_t previous_size = GET_SIZE(meta) - META_SIZE;
       meta = fusion(meta, size);
-      if (meta->len == size)
+      if (GET_SIZE(meta) == size)
       {
-        meta->free = 0;
+        SET_INUSE(meta);
         MALLOC_UNLOCK;
 
         if (ptr != meta->data)
@@ -330,7 +342,7 @@ void* realloc(void* ptr, size_t size)
       }
       MALLOC_UNLOCK;
     }
-    else if (size < meta->len)
+    else
     {
       MALLOC_LOCK;
       meta = split(meta, size);
@@ -344,7 +356,7 @@ void* realloc(void* ptr, size_t size)
   if (!new_ptr)
     return NULL;
   pmeta mmeta = get_meta(ptr);
-  memcpy(new_ptr, ptr, MIN(size, mmeta->len - META_SIZE));
+  memcpy(new_ptr, ptr, MIN(size, GET_SIZE(mmeta) - META_SIZE));
   free(ptr);
 
   return new_ptr;

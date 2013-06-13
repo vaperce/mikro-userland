@@ -9,10 +9,12 @@
 #include <sys/mman.h> // For mmap and munmap
 #include <string.h> // For memcpy and memset
 
-//#define THREAD_SAFE
-
 #ifdef DEBUG
-# include <mikro/mikro.h>
+# ifdef __MIKRO__
+#  include <mikro/mikro.h>
+# else /* __MIKRO__ */
+#  include <unistd.h>
+# endif
 #endif
 
 #ifdef THREAD_SAFE
@@ -50,13 +52,17 @@ pmeta list_heads[PAGE_SHIFT - 1];
 
 void malloc_abort(const char* s)
 {
-  // write(2, s, strlen(s));
-
 #ifdef DEBUG
+# ifdef __MIKRO__
   mikro_debug((char*)s);
+# else /* __MIKRO__ */
+  write(STDOUT_FILENO, s, strlen(s));
+# endif
+#else
+  (void)s;
+#endif
   while (1)
     ;
-#endif
 }
 
 __attribute__((const)) static size_t order(size_t l)

@@ -8,7 +8,7 @@ SRC = string/strlen.c\
 			string/strncmp.c\
 			string/memset.c\
 			string/strncpy.c\
-			stdlib/malloc.c\
+			malloc/malloc.c\
 			sys/mman.c\
 			stdio/buffer_internal.c\
 			stdio/itoa_base.c\
@@ -17,6 +17,7 @@ SRC = string/strlen.c\
 
 CFLAGS += -Iinclude/
 CFLAGS += -I../libmikro/include/
+CFLAGS += -D__MIKRO__
 TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikroc
 LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))

@@ -18,13 +18,12 @@
 #endif
 
 #define BUFF_SIZE 1024
+#define ITOA_BUFF_SIZE 128
 
 static void handle_int(s_buff *buff, char mode, int n)
 {
-  char *s = NULL;
+  char s[ITOA_BUFF_SIZE];
   unsigned int u = n;
-
-  s = malloc(sizeof (char) * 42);
 
   if (mode == 'd')
     itoa_base(n, s, 10);
@@ -39,7 +38,6 @@ static void handle_int(s_buff *buff, char mode, int n)
     itoa_base(n, s, 8);
 
   add_string(buff, s, strlen(s));
-  free(s);
 }
 
 static void handle_string(s_buff *buff, va_list* args, char mode)
@@ -98,6 +96,8 @@ static char *parse_string(const char *format, va_list* args, int *bytes)
   s_buff       *buff;
 
   buff = make_buff(BUFF_SIZE);
+  if (!buff)
+    abort_print("Printf: cannot alloc a new buffer");
 
   for (i = 0; format[i]; i++)
   {

@@ -24,7 +24,7 @@ typedef struct buff s_buff;
 s_buff *make_buff(size_t max);
 
 /* Add a string with size l to buffer and resize it if needed */
-int add_string(s_buff *b, const char *str, size_t l);
+void add_string(s_buff *b, const char *str, size_t l);
 
 /* Same as previous with a char */
 void add_char(s_buff *b, char c);
@@ -43,11 +43,5 @@ char *free_buff_kp(s_buff *b);
 
 /* Return the size used in the buffer */
 size_t get_size(s_buff *b);
-
-/* Return the char at position n */
-char get_char(s_buff *b, unsigned int n);
-
-/* Define the char at position n */
-void set_char(s_buff *b, unsigned int n, char c);
 
 #endif /* !BUFFER_INTERNAL_H_ */

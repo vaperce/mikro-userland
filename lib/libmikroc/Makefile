@@ -9,6 +9,7 @@ SRC = string/strlen.c\
 			string/memset.c\
 			string/strncpy.c\
 			stdlib/malloc.c\
+			stdlib/abort.c\
 			sys/mman.c\
 			stdio/buffer_internal.c\
 			stdio/itoa_base.c\

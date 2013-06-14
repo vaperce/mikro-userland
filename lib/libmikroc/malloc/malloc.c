@@ -160,9 +160,7 @@ static void create_buddy(pmeta b)
   buddy += size;
   pmeta buddy_meta = (pmeta)buddy;
   SET_SIZE(buddy_meta, size);
-  MALLOC_LOCK;
   add_to_free_list(buddy_meta);
-  MALLOC_UNLOCK;
 }
 
 static pmeta find_buddy(pmeta s)
@@ -198,9 +196,7 @@ static pmeta fusion(pmeta b, size_t s)
   if (!IS_FREE(buddy) || GET_SIZE(buddy) != GET_SIZE(b))
     return b;
 
-  MALLOC_LOCK;
   remove_from_free_list(buddy);
-  MALLOC_UNLOCK;
   pmeta left_buddy = MIN(b, buddy);
   SET_SIZE(left_buddy, GET_SIZE(left_buddy) << 1);
   return fusion(left_buddy, s);
@@ -225,19 +221,16 @@ static pmeta find_free_block(size_t size)
   size_t current = order(size) - MIN_SHIFT;
   size_t max = PAGE_SHIFT - 2 - MIN_SHIFT;
 
-  MALLOC_LOCK;
   for (; current < max; current++)
   {
     pmeta block = list_heads[current];
     if (block)
     {
       remove_from_free_list(block);
-      MALLOC_UNLOCK;
       return block;
     }
   }
 
-  MALLOC_UNLOCK;
   return NULL;
 }
 
@@ -265,8 +258,12 @@ static void* buddy_malloc(size_t size)
 
 void free(void* ptr)
 {
+  MALLOC_LOCK;
   if (ptr == NULL)
+  {
+    MALLOC_UNLOCK;
     return;
+  }
 
   pmeta meta = get_meta(ptr);
   meta = fusion(meta, PAGE_SIZE);
@@ -276,10 +273,10 @@ void free(void* ptr)
     {
       malloc_abort("[FREE] MUNMAP ERROR\n");
     }
+    MALLOC_UNLOCK;
     return;
   }
 
-  MALLOC_LOCK;
   add_to_free_list(meta);
   MALLOC_UNLOCK;
 }
@@ -299,21 +296,30 @@ static size_t internal_size(size_t size)
 
 void* malloc(size_t size)
 {
+  MALLOC_LOCK;
   if (!size)
+  {
+    MALLOC_UNLOCK;
     return NULL;
+  }
 
   void* ptr = NULL;
   size = internal_size(size);
 
   if (size > MALLOC_MAX_SIZE)
+  {
+    MALLOC_UNLOCK;
     return NULL;
+  }
   if (size > PAGE_SIZE)
   {
     ptr = large_malloc(size);
+    MALLOC_UNLOCK;
     return ptr;
   }
 
   ptr = buddy_malloc(size);
+  MALLOC_UNLOCK;
   return ptr;
 }
 
@@ -327,6 +333,7 @@ void* realloc(void* ptr, size_t size)
     return NULL;
   }
 
+  MALLOC_LOCK;
   size_t user_size = size;
   size = internal_size(size);
   pmeta meta = get_meta(ptr);
@@ -338,6 +345,7 @@ void* realloc(void* ptr, size_t size)
   {
     if (size == GET_SIZE(meta))
     {
+      MALLOC_UNLOCK;
       return ptr;
     }
     else if (size > GET_SIZE(meta))
@@ -350,15 +358,18 @@ void* realloc(void* ptr, size_t size)
 
         if (ptr != meta->data.user)
           memcpy(meta->data.user, ptr, previous_size);
+        MALLOC_UNLOCK;
         return meta->data.user;
       }
     }
     else
     {
       meta = split(meta, size);
+      MALLOC_UNLOCK;
       return meta->data.user;
     }
   }
+  MALLOC_UNLOCK;
 
   size = user_size;
   void* new_ptr = malloc(size);

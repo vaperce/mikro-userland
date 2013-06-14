@@ -23,31 +23,28 @@
 static void handle_int(s_buff *buff, char mode, int n)
 {
   char s[ITOA_BUFF_SIZE];
-  unsigned int u = n;
+  size_t len = 0;
 
   if (mode == 'd')
-    itoa_base(n, s, 10);
+    len = itoa_base(n, s, 10);
+  else if (mode == 'u')
+    len = uitoa_base((unsigned int)n, s, 10);
+  else if (mode == 'x')
+    len = itoa_base(n, s, 16);
+  else if (mode == 'o')
+    len = itoa_base(n, s, 8);
+  else
+    return;
 
-  if (mode == 'u')
-    uitoa_base(u, s, 10);
-
-  if (mode == 'x')
-    itoa_base(n, s, 16);
-
-  if (mode == 'o')
-    itoa_base(n, s, 8);
-
-  add_string(buff, s, strlen(s));
+  add_string(buff, s, len);
 }
 
 static void handle_string(s_buff *buff, va_list* args, char mode)
 {
-  char *p = NULL;
-  char c = 0;
-
   if (mode == 's')
   {
-    p = va_arg(*args, char*);
+    char* p = va_arg(*args, char*);
+
     if (p == NULL)
       add_string(buff, "(null)", 6);
     else
@@ -57,7 +54,7 @@ static void handle_string(s_buff *buff, va_list* args, char mode)
   if (mode == 'c')
   {
     /* Must be int here */
-    c = va_arg(*args, int);
+    char c = va_arg(*args, int);
     add_char(buff, c);
     return;
   }
@@ -65,8 +62,6 @@ static void handle_string(s_buff *buff, va_list* args, char mode)
 
 static void replace_args(s_buff *buff, va_list* args, char mode)
 {
-  int          ints = 0;
-
   if (mode == '%')
   {
     add_char(buff, '%');
@@ -79,8 +74,8 @@ static void replace_args(s_buff *buff, va_list* args, char mode)
   }
   if (mode == 'd' || mode == 'o' || mode == 'x' || mode == 'u')
   {
-    ints = va_arg(*args, int);
-    handle_int(buff, mode, ints);
+    int n = va_arg(*args, int);
+    handle_int(buff, mode, n);
     return;
   }
   else
@@ -90,43 +85,36 @@ static void replace_args(s_buff *buff, va_list* args, char mode)
   }
 }
 
-static char *parse_string(const char *format, va_list* args, int *bytes)
+static void parse_string(const char *format, s_buff* buff, va_list* args)
 {
-  int          i = 0;
-  s_buff       *buff;
-
-  buff = make_buff(BUFF_SIZE);
-  if (!buff)
-    abort_print("Printf: cannot alloc a new buffer");
-
-  for (i = 0; format[i]; i++)
+  for (int i = 0; format[i]; i++)
   {
     if (format[i] == '%')
       replace_args(buff, args, format[++i]);
     else
       add_char(buff, format[i]);
   }
-
-  *bytes = get_size(buff) + 1;
-
-  return (free_buff_kp(buff));
 }
 
 int printf(const char *format, ...)
 {
-  int     i = 0;
-  char    *res = NULL;
+  int     res = 0;
   va_list args;
+  s_buff* buff;
+
+  buff = make_buff(BUFF_SIZE);
+  if (!buff)
+    abort_print("Printf: cannot alloc a new buffer");
 
   va_start(args, format);
-
-  res = parse_string(format, &args, &i);
+  parse_string(format, buff, &args);
+  res = get_size(buff);
 #ifdef DEBUG
-  mikro_debug(res);
+  mikro_debug(get_string(buff));
 #endif
-  free(res);
+  free_buff(buff);
 
   va_end(args);
 
-  return (i);
+  return res;
 }

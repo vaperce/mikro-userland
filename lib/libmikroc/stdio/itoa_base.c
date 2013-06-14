@@ -6,9 +6,11 @@
  *
  */
 
+#include "itoa_base.h"
+
 static char ref[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 
-static void reverse_string(char* dst, const char* src, int cpt)
+static size_t reverse_string(char* dst, const char* src, int cpt)
 {
   int i = 0;
 
@@ -16,9 +18,11 @@ static void reverse_string(char* dst, const char* src, int cpt)
     dst[i] = src[cpt];
 
   dst[i] = 0;
+
+  return i;
 }
 
-void itoa_base(int n, char *s, int base)
+size_t itoa_base(int n, char *s, int base)
 {
   unsigned int cpt = 0;
   char neg = 0;
@@ -45,10 +49,10 @@ void itoa_base(int n, char *s, int base)
     s++;
   }
 
-  reverse_string(s, buff, cpt);
+  return reverse_string(s, buff, cpt);
 }
 
-void uitoa_base(unsigned int n, char *s, int base)
+size_t uitoa_base(unsigned int n, char *s, int base)
 {
   unsigned int cpt = 0;
   char buff[32];
@@ -62,5 +66,5 @@ void uitoa_base(unsigned int n, char *s, int base)
     n /= base;
   }
 
-  reverse_string(s, buff, cpt);
+  return reverse_string(s, buff, cpt);
 }

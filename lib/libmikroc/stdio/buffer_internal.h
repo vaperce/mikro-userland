@@ -38,9 +38,6 @@ void reset_buff(s_buff *b);
 /* Free buffer */
 void free_buff(s_buff *b);
 
-/* Free buffer and keep string */
-char *free_buff_kp(s_buff *b);
-
 /* Return the size used in the buffer */
 size_t get_size(s_buff *b);
 

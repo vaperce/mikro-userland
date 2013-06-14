@@ -24,6 +24,9 @@ void itoa_base(int n, char *s, int base)
   char neg = 0;
   char buff[32];
 
+  if (n == 0)
+    buff[cpt++] = '0';
+
   if (n < 0)
   {
     neg = 1;
@@ -32,9 +35,8 @@ void itoa_base(int n, char *s, int base)
 
   while (n > 0)
   {
-    buff[cpt] = ref[n % base];
+    buff[cpt++] = ref[n % base];
     n /= base;
-    cpt++;
   }
 
   if (neg)
@@ -51,11 +53,13 @@ void uitoa_base(unsigned int n, char *s, int base)
   unsigned int cpt = 0;
   char buff[32];
 
+  if (n == 0)
+    buff[cpt++] = '0';
+
   while (n > 0)
   {
-    buff[cpt] = ref[n % base];
+    buff[cpt++] = ref[n % base];
     n /= base;
-    cpt++;
   }
 
   reverse_string(s, buff, cpt);

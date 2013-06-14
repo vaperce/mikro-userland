@@ -3,7 +3,7 @@
 # It is just designed for testing malloc with linux
 
 CC=clang
-CFLAGS=-Wall -Werror -Wextra -DTHREAD_SAFE
+CFLAGS=-Wall -Werror -Wextra -DTHREAD_SAFE -DDEBUG
 
 SRC = malloc.c
 OBJS = ${SRC:.c=.o}

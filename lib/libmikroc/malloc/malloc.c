@@ -70,7 +70,7 @@ pmeta list_heads[PAGE_SHIFT - 1];
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
-static void malloc_abort(const char* s)
+__attribute__((noreturn)) static void malloc_abort(const char* s)
 {
 #ifdef DEBUG
 # ifdef __MIKRO__
@@ -102,32 +102,7 @@ __attribute__((const)) static size_t order(size_t l)
   return order;
 }
 
-static void add_to_free_list(pmeta new)
-{
-  pmeta* list_head = &list_heads[order(GET_SIZE(new)) - MIN_SHIFT];
-  SET_FREE(new);
-
-  new->data.free.next = *list_head;
-  new->data.free.prev = NULL;
-  if (*list_head)
-    (*list_head)->data.free.prev = new;
-  *list_head = new;
-}
-
-static void remove_from_free_list(pmeta to_del)
-{
-  pmeta* list_head = &list_heads[order(GET_SIZE(to_del)) - MIN_SHIFT];
-  SET_INUSE(to_del);
-
-  if (*list_head == to_del)
-    *list_head = to_del->data.free.next;
-  if (to_del->data.free.next)
-    to_del->data.free.next->data.free.prev = to_del->data.free.prev;
-  if (to_del->data.free.prev)
-    to_del->data.free.prev->data.free.next = to_del->data.free.next;
-}
-
-static size_t round_up_binary(size_t n)
+__attribute__((const)) static size_t round_up_binary(size_t n)
 {
   char   res = 0;
   size_t cur = 1;
@@ -138,14 +113,40 @@ static size_t round_up_binary(size_t n)
   return (res);
 }
 
-static size_t size_to_page_number(size_t size)
+__attribute__((const)) static size_t size_to_page_number(size_t size)
 {
   return ((size - 1) / PAGE_SIZE) + 1;
+}
+
+static void add_to_free_list(pmeta new)
+{
+  pmeta* list_head = &list_heads[order(GET_SIZE(new)) - MIN_SHIFT];
+
+  SET_FREE(new);
+  new->data.free.next = *list_head;
+  new->data.free.prev = NULL;
+  if (*list_head)
+    (*list_head)->data.free.prev = new;
+  *list_head = new;
+}
+
+static void remove_from_free_list(pmeta to_del)
+{
+  pmeta* list_head = &list_heads[order(GET_SIZE(to_del)) - MIN_SHIFT];
+
+  SET_INUSE(to_del);
+  if (*list_head == to_del)
+    *list_head = to_del->data.free.next;
+  if (to_del->data.free.next)
+    to_del->data.free.next->data.free.prev = to_del->data.free.prev;
+  if (to_del->data.free.prev)
+    to_del->data.free.prev->data.free.next = to_del->data.free.next;
 }
 
 static pmeta create_meta(void* p, size_t l)
 {
   pmeta meta = (pmeta)p;
+
   SET_SIZE(meta, l);
   SET_INUSE(meta);
   return meta;
@@ -155,6 +156,7 @@ static void create_buddy(pmeta b)
 {
   size_t buddy = (size_t)b;
   size_t size = GET_SIZE(b);
+
   size >>= 1;
   SET_SIZE(b, size);
   buddy += size;
@@ -183,7 +185,6 @@ static pmeta split(pmeta b, size_t s)
     return b;
 
   create_buddy(b);
-
   return split(b, s);
 }
 
@@ -234,6 +235,19 @@ static pmeta find_free_block(size_t size)
   return NULL;
 }
 
+static size_t internal_size(size_t size)
+{
+  size += META_SIZE;
+
+  if (size >= PAGE_SIZE)
+    return size_to_page_number(size) * PAGE_SIZE;
+
+  if (size < MIN_SIZE)
+    size = MIN_SIZE;
+  size = 1 << round_up_binary(size);
+  return size;
+}
+
 static void* buddy_malloc(size_t size)
 {
   pmeta block = find_free_block(size);
@@ -279,19 +293,6 @@ void free(void* ptr)
 
   add_to_free_list(meta);
   MALLOC_UNLOCK;
-}
-
-static size_t internal_size(size_t size)
-{
-  size += META_SIZE;
-
-  if (size >= PAGE_SIZE)
-    return size_to_page_number(size) * PAGE_SIZE;
-
-  if (size < MIN_SIZE)
-    size = MIN_SIZE;
-  size = 1 << round_up_binary(size);
-  return size;
 }
 
 void* malloc(size_t size)

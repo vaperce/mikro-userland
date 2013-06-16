@@ -80,22 +80,23 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
 
     if (regs.ax != VESA_VMD_GOOD)
     {
-      VESA_PRINT("can't get a mode %d\n", i);
+      VESA_PRINT("invalid mode %d\n", i);
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }
 
     if ((mode_tmp->attributes & VESA_ATT_LFB) != VESA_ATT_LFB)
     {
-      VESA_PRINT("mode is don't have LFB\n");
+      VESA_PRINT("mode %d don't have LFB\n", i);
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }
 
-    if (mode_tmp->memory_model != VESA_MODE_PACKED_PIX &&
-        mode_tmp->memory_model != VESA_MODE_DIRECT_COLOR)
+    if (!(mode_tmp->memory_model & VESA_MODE_PACKED_PIX) &&
+        !(mode_tmp->memory_model & VESA_MODE_DIRECT_COLOR))
     {
-      VESA_PRINT("bad mode memory model %d\n", mode_tmp->memory_model);
+      VESA_PRINT("mode %d has a bad memory model: %x\n", i,
+          mode_tmp->memory_model);
       modes[i] = VESA_MODE_INFO_NONE;
       continue;
     }

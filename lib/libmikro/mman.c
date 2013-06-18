@@ -17,6 +17,15 @@ void* mikro_mmap(void* vaddr, const size_t nbPages, u16 flags)
   return res;
 }
 
+void* mikro_mmap_phys(void* vaddr, void *paddr, const size_t nbPages,
+    u16 flags)
+{
+  void* res;
+  SYSCALL4(SYS_MMAP_PHYS, res, vaddr, paddr, nbPages, flags);
+
+  return res;
+}
+
 int mikro_munmap(void* vaddr)
 {
   int res;

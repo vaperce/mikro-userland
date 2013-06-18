@@ -12,14 +12,15 @@
 
 /* SYSCALL ID */
 #define SYS_MMAP 0
-#define SYS_MUNMAP 1
-#define SYS_MAP_CHANGE_RIGHTS 2
-#define SYS_RECEIVE 3
-#define SYS_SEND 4
-#define SYS_IN 5
-#define SYS_OUT 6
-#define SYS_VM8086 7
-#define SYS_DEBUG 8
+#define SYS_MMAP_PHYS 1
+#define SYS_MUNMAP 2
+#define SYS_MAP_CHANGE_RIGHTS 3
+#define SYS_RECEIVE 4
+#define SYS_SEND 5
+#define SYS_IN 6
+#define SYS_OUT 7
+#define SYS_VM8086 8
+#define SYS_DEBUG 9
 
 
 /* SYSCALL MACROS */

@@ -57,48 +57,49 @@ typedef struct {
 } vbe_controller_info;
 
 typedef struct {
-  short           attributes;
-  char            win_a;
-  char            win_b;
-  short           granularity;
-  short           window_size;
-  short           segment_a;
-  short           segment_b;
-  unsigned short  real_func_ptr[2];
-  short           pitch;
+  u16 attributes;
+  u8  win_a;
+  u8  win_b;
+  u16 granularity;
+  u16 window_size;
+  u16 segment_a;
+  u16 segment_b;
+  u32 real_func_ptr;
+  u16 pitch;
 
-  short           res_x;
-  short           res_y;
+  u16 res_x;
+  u16 res_y;
 
-  short           char_w;
-  short           char_y;
-  short           planes;
-  short           bpp;
-  short           banks;
+  u8  char_w;
+  u8  char_y;
+  u8  planes;
+  u8  bpp;
+  u8  banks;
 
-  short           memory_model;
-  short           bank_size;
-  short           image_pages;
+  u8  memory_model;
+  u8  bank_size;
+  u8  image_pages;
 
-  short           reserved0;
+  u8  reserved0;
 
-  short           red_mask;
-  short           red_position;
+  u8  red_mask;
+  u8  red_position;
 
-  short           green_mask;
-  short           green_position;
+  u8  green_mask;
+  u8  green_position;
 
-  short           blue_mask;
-  short           blue_position;
+  u8  blue_mask;
+  u8  blue_position;
 
-  short           rsv_mask;
-  short           rsv_position;
+  u8  rsv_mask;
+  u8  rsv_position;
 
-  short           directcolor_attributes;
+  u8  directcolor_attributes;
 
-  unsigned int    framebuffer;
-  unsigned int    offscreen;
-  short           offscreen_size;
+  u32 framebuffer;
+  u32 offscreen;
+  u16 offscreen_size;
+  u8  reserved;
 } vbe_mode_info;
 
 

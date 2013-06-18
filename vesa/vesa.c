@@ -27,7 +27,7 @@ void *v8086_alloc(unsigned int size)
                 MAP_PRIVATE,
                 0,
                 0);
-/* wating MAP_FAILED definition
+/* waiting MAP_FAILED definition
 **  if (base == MAP_FAILED)
 **    VESA_EXIT("mmap failed\n");
 */
@@ -38,7 +38,7 @@ void *v8086_alloc(unsigned int size)
   }
 
   if (mmap_base + VESA_MMAP_SIZE < base + size)
-    VESA_EXIT("Limit of v8086 allocation reatched");
+    VESA_EXIT("Limit of v8086 allocation reached");
 
   res = base;
   base += size;
@@ -130,17 +130,41 @@ vbe_controller_info *vbe_get_controller_info()
     case VESA_VBE_3:
       break;
     default:
-      VESA_PRINT("unknowned version %d\n", ctrl->version);
+      VESA_PRINT("unknown version %d\n", ctrl->version);
       return NULL;
   }
 
   return ctrl;
 }
 
+static void *enable_mode(int mode, void *paddr, size_t size)
+{
+  struct VM86Regs regs;
+
+  regs.ax = 0x4F02;
+  regs.bx = (mode & 0xFF) | 0xC000;
+
+  if (mikro_vm8086(&regs, 0x10) < 0)
+    return NULL;
+
+  if (regs.ax == 1)
+    return NULL;
+
+  VESA_PRINT("frame buffer is at 0x%x size: %d\n", (unsigned int) paddr, size);
+  return mikro_mmap_phys(NULL, paddr, ((size - 1) / 0x1000) + 1, 0x3);
+}
+
 int main(void)
 {
   vbe_controller_info *ctrl;
   vbe_mode_info       **modes;
+  int                 resMode = -1;
+  u32                 *buff;
+  void                *buffReal;
+  size_t              lolPID, messSize;
+  void                *fb;
+  char                *fbPtr;
+  size_t              fbSize;
 
   VESA_PRINT("Init\n");
   ctrl = vbe_get_controller_info();
@@ -153,14 +177,62 @@ int main(void)
 
   for (int i = 0; modes[i]; i++)
   {
-    if (modes[i] == (VESA_MODE_INFO_NONE))
+    if (modes[i] == VESA_MODE_INFO_NONE)
       continue;
-    VESA_PRINT("[%d] h:%d w:%d\n", i, modes[i]->res_x, modes[i]->res_y);
+
+    VESA_PRINT("[%d] h:%d w:%d bpp:%d\n", i, modes[i]->res_x, modes[i]->res_y,
+        modes[i]->bpp);
   }
 
-  while (1); //Receive?
+  for (int i = 0; modes[i]; i++)
+  {
+    if (modes[i] == VESA_MODE_INFO_NONE)
+      continue;
+
+    if (modes[i]->res_x == 1024 && modes[i]->res_y == 768 &&
+        modes[i]->bpp == 24)
+    {
+      resMode = i;
+      break;
+    }
+  }
+
+  if (resMode == -1)
+    goto error;
+
+  fbSize = (modes[resMode]->bpp >> 3) *
+    modes[resMode]->res_x * modes[resMode]->res_y;
+  if (!(fb = enable_mode(resMode, (void *) modes[resMode]->framebuffer,
+          fbSize)))
+    goto error;
+
+  buffReal = malloc(fbSize + 4);
+  while (1)
+  {
+    buff = mikro_receive(buffReal, &messSize, &lolPID);
+
+    if (messSize != fbSize)
+      continue;
+
+    fbPtr = fb;
+
+    for (u32 y = 0; y < 768; y++)
+    {
+      for (u32 x = 0; x < 1024; x++)
+      {
+        fbPtr[modes[resMode]->red_position] =
+          buff[x + y * 1024] & 0xFF;
+        fbPtr[modes[resMode]->green_position] =
+          (buff[x + y * 1024] >> 8) & 0xFF;
+        fbPtr[modes[resMode]->blue_position] =
+          (buff[x + y * 1024] >> 16) & 0xFF;
+
+        fbPtr += modes[resMode]->bpp;
+      }
+    }
+  }
 
 error:
-  VESA_EXIT("A fatal error has been ocurred\n");
-  //code not recheable
+  VESA_EXIT("A fatal error has occurred\n");
+  //code not reachable
 }

@@ -9,7 +9,7 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
-SUBDIRS	= lib/ loopd/ vesa/
+SUBDIRS	= lib/ loopd/ vesa/ prez/
 
 include Makefile.subdirs
 

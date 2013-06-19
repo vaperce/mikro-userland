@@ -164,7 +164,7 @@ int main(void)
   size_t              lolPID, messSize;
   void                *fb;
   char                *fbPtr;
-  size_t              fbSize;
+  size_t              buffSize;
 
   VESA_PRINT("Init\n");
   ctrl = vbe_get_controller_info();
@@ -189,7 +189,7 @@ int main(void)
     if (modes[i] == VESA_MODE_INFO_NONE)
       continue;
 
-    if (modes[i]->res_x == 1024 && modes[i]->res_y == 768 &&
+    if (modes[i]->res_x == 1280 && modes[i]->res_y == 1024 &&
         modes[i]->bpp == 24)
     {
       resMode = i;
@@ -200,34 +200,64 @@ int main(void)
   if (resMode == -1)
     goto error;
 
-  fbSize = (modes[resMode]->bpp >> 3) *
-    modes[resMode]->res_x * modes[resMode]->res_y;
   if (!(fb = enable_mode(resMode, (void *) modes[resMode]->framebuffer,
-          fbSize)))
+          (modes[resMode]->bpp >> 3) * modes[resMode]->res_x *
+          modes[resMode]->res_y)))
     goto error;
 
-  buffReal = malloc(fbSize + 4);
+  VESA_PRINT("mask r:%d b:%d g:%d\n", modes[resMode]->red_mask,
+      modes[resMode]->green_mask,
+      modes[resMode]->blue_mask);
+
+  VESA_PRINT("pos r:%d b:%d g:%d\n", modes[resMode]->red_position,
+      modes[resMode]->green_position,
+      modes[resMode]->blue_position);
+
+  buffSize = modes[resMode]->res_x * modes[resMode]->res_y * 4;
+  buffReal = malloc(buffSize + 4);
+  VESA_PRINT("Receiving data...\n");
   while (1)
   {
+    messSize = buffSize + 4;
     buff = mikro_receive(buffReal, &messSize, &lolPID);
 
-    if (messSize != fbSize)
+    if (messSize != buffSize)
+    {
+      VESA_PRINT("Bad sent buffer size\n");
       continue;
+    }
 
     fbPtr = fb;
 
-    for (u32 y = 0; y < 768; y++)
-    {
-      for (u32 x = 0; x < 1024; x++)
-      {
-        fbPtr[modes[resMode]->red_position] =
-          buff[x + y * 1024] & 0xFF;
-        fbPtr[modes[resMode]->green_position] =
-          (buff[x + y * 1024] >> 8) & 0xFF;
-        fbPtr[modes[resMode]->blue_position] =
-          (buff[x + y * 1024] >> 16) & 0xFF;
+    u32 pix;
+    u32 temp_pix;
+    u32 *ptr_pix;
 
-        fbPtr += modes[resMode]->bpp;
+    for (u32 y = 0; y < modes[resMode]->res_y; y++)
+    {
+      for (u32 x = 0; x < modes[resMode]->res_x; x++)
+      {
+        pix = 0;
+
+        temp_pix = (buff[x + y * modes[resMode]->res_x] & 0xFF);
+        pix |=
+          ((temp_pix * ((1 << (modes[resMode]->red_mask + 1)) - 1)) / 0xFF)
+          << modes[resMode]->red_position;
+
+        temp_pix = ((buff[x + y * modes[resMode]->res_x] >> 8) & 0xFF);
+        pix |=
+          ((temp_pix * ((1 << (modes[resMode]->green_mask + 1)) - 1)) / 0xFF)
+          << modes[resMode]->green_position;
+
+        temp_pix = ((buff[x + y * modes[resMode]->res_x] >> 16) & 0xFF);
+        pix |=
+          ((temp_pix * ((1 << (modes[resMode]->blue_mask + 1)) - 1)) / 0xFF)
+          << modes[resMode]->blue_position;
+
+        ptr_pix = (u32 *) fbPtr;
+        *ptr_pix = pix;
+
+        fbPtr += (modes[resMode]->bpp >> 3);
       }
     }
   }

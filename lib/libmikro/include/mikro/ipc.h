@@ -2,7 +2,7 @@
  * File: ipc.h
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
- * Description:
+ * Description: Interprocess communication
  *
  */
 
@@ -15,9 +15,12 @@
 # define CHANNEL_INVALID -1
 # define CHANNEL_FROM_ALL -2
 
+# define IPC_RECV_ALL 0x0
+# define IPC_RECV_COPY_ONLY 0x1
+
 struct mhandle
 {
-  int n;
+  int ch; // chandle
   size_t dprivate;
 };
 
@@ -57,12 +60,12 @@ int channel_close(int h);
  * \return < 0 on error, chandle otherwise
  *
  */
-chandle channel_open(const char* name, u32 flags);
+int channel_open(const char* name, u32 flags);
 /**
  * \fn channel_send
  * \brief Send a message to a process
  *
- * \param h chandle
+ * \param ch chandle
  * \param mess buffer message, cannot be NULL
  * \param size message size
  * \param t timeout
@@ -70,20 +73,22 @@ chandle channel_open(const char* name, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_send(int h, const void* mess, size_t size, timeout_t t);
+int channel_send(int ch, const void* mess, size_t size, timeout_t t);
 /**
  * \fn channel_recv
  * \brief Receive a message from a process
  *
- * \param h chandle (can be CHANNEL_FROM_ALL)
- * \param mess buffer message, cannot be NULL
+ * \param ch chandle (can be CHANNEL_FROM_ALL)
+ * \param mess buffer message, cannot be NULL. This parameter can be changed
+ *        in case of map shared ipc.
  * \param size buffer size, message size on success
  * \param t timeout
+ * \param flags options for the IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_recv(int h, void* mess, size_t* size, timeout_t t);
+int channel_recv(int ch, void** mess, size_t* size, timeout_t t, u32 flags);
 /**
  * \fn channel_srecv
  * \brief Send a message to a process and receive
@@ -91,7 +96,7 @@ int channel_recv(int h, void* mess, size_t* size, timeout_t t);
  * This is equivalent to channel_send and then channel_recv but
  * optimized for better performance.
  *
- * \param h chandle (can be CHANNEL_FROM_ALL)
+ * \param ch chandle (can be CHANNEL_FROM_ALL)
  * \param mess buffer message, cannot be NULL
  * \param size buffer size, message size on success
  * \param t timeout
@@ -99,22 +104,24 @@ int channel_recv(int h, void* mess, size_t* size, timeout_t t);
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_srecv(int h, void* mess, size_t* size, timeout_t t);
+int channel_srecv(int ch, void* mess, size_t* size, timeout_t t);
 
 /* --------------------- Server --------------------- */
 /**
  * \fn channel_listen
  * \brief Listen to a message from clients
  *
- * \param h chandle (can be CHANNEL_FROM_ALL)
- * \param mess buffer message, cannot be NULL
+ * \param ch chandle (can be CHANNEL_FROM_ALL)
+ * \param mess buffer message, cannot be NULL. This parameter can be changed
+ *        in case of map shared ipc.
  * \param size buffer size, message size on success
  * \param mh mhandle, cannot be NULL
+ * \param flags options for the IPC
  *
  * \return < 0 on error, chandle on success
  *
  */
-int channel_listen(int h, void* mess, size_t* size, mhandle* mh);
+int channel_listen(int ch, void** mess, size_t* size, mhandle* mh, u32 flags);
 /**
  * \fn channel_reply_close
  * \brief Reply to a client and close the mhandle
@@ -131,7 +138,7 @@ int channel_reply_close(mhandle* mh, const void* mess, size_t size);
  * \fn channel_send_event
  * \brief Send an event to a client
  *
- * \param h chandle
+ * \param ch chandle
  * \param pid process id
  * \param mess buffer message, cannot be NULL
  * \param size buffer size
@@ -139,7 +146,7 @@ int channel_reply_close(mhandle* mh, const void* mess, size_t size);
  * \return < 0 on error, 0 on success
  *
  */
-int channel_send_event(int h, pid_t pid, const void* mess, size_t size);
+int channel_send_event(int ch, pid_t pid, const void* mess, size_t size);
 /**
  * \fn channel_change_private
  * \brief Change private data associated with a client

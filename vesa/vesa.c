@@ -55,7 +55,7 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
 
   ctrl_modes = V86_REALPOINTER(ctrl->videomodes[1], ctrl->videomodes[0]);
 
-  for (; ctrl_modes[modes_count] != 0xFFFF; modes_count++)
+  while (ctrl_modes[modes_count++] != 0xFFFF)
     ;
 
   if (!modes_count)
@@ -92,8 +92,8 @@ vbe_mode_info       **vbe_get_modes_info(vbe_controller_info *ctrl)
       continue;
     }
 
-    if (!(mode_tmp->memory_model & VESA_MODE_PACKED_PIX) &&
-        !(mode_tmp->memory_model & VESA_MODE_DIRECT_COLOR))
+    if ((mode_tmp->memory_model != VESA_MODE_PACKED_PIX) &&
+        (mode_tmp->memory_model != VESA_MODE_DIRECT_COLOR))
     {
       VESA_PRINT("mode %d has a bad memory model: %x\n", i,
           mode_tmp->memory_model);
@@ -137,12 +137,12 @@ vbe_controller_info *vbe_get_controller_info()
   return ctrl;
 }
 
-static void *enable_mode(int mode, void *paddr, size_t size)
+static void *enable_mode(u16 mode, void *paddr, size_t size)
 {
   struct VM86Regs regs;
 
   regs.ax = 0x4F02;
-  regs.bx = (mode & 0xFF) | 0xC000;
+  regs.bx = (mode & 0x1FF) | 0x4000;
 
   if (mikro_vm8086(&regs, 0x10) < 0)
     return NULL;
@@ -165,12 +165,14 @@ int main(void)
   void                *fb;
   char                *fbPtr;
   size_t              buffSize;
+  unsigned short      *ctrl_modes;
 
   VESA_PRINT("Init\n");
   ctrl = vbe_get_controller_info();
   if (ctrl == NULL)
     goto error;
 
+  ctrl_modes = V86_REALPOINTER(ctrl->videomodes[1], ctrl->videomodes[0]);
   modes = vbe_get_modes_info(ctrl);
   if (modes == NULL)
     goto error;
@@ -180,7 +182,7 @@ int main(void)
     if (modes[i] == VESA_MODE_INFO_NONE)
       continue;
 
-    VESA_PRINT("[%d] h:%d w:%d bpp:%d\n", i, modes[i]->res_x, modes[i]->res_y,
+    VESA_PRINT("[%x] h:%d w:%d bpp:%d\n", ctrl_modes[i], modes[i]->res_x, modes[i]->res_y,
         modes[i]->bpp);
   }
 
@@ -189,8 +191,8 @@ int main(void)
     if (modes[i] == VESA_MODE_INFO_NONE)
       continue;
 
-    if (modes[i]->res_x == 1280 && modes[i]->res_y == 1024 &&
-        modes[i]->bpp == 24)
+    if (modes[i]->res_x == 1024 && modes[i]->res_y == 768 &&
+        modes[i]->bpp == 32)
     {
       resMode = i;
       break;
@@ -200,7 +202,8 @@ int main(void)
   if (resMode == -1)
     goto error;
 
-  if (!(fb = enable_mode(resMode, (void *) modes[resMode]->framebuffer,
+  if (!(fb = enable_mode(ctrl_modes[resMode],
+          (void *) modes[resMode]->framebuffer,
           (modes[resMode]->bpp >> 3) * modes[resMode]->res_x *
           modes[resMode]->res_y)))
     goto error;
@@ -232,6 +235,7 @@ int main(void)
     u32 pix;
     u32 temp_pix;
     u32 *ptr_pix;
+    u32 j = 0;
 
     for (u32 y = 0; y < modes[resMode]->res_y; y++)
     {
@@ -239,17 +243,17 @@ int main(void)
       {
         pix = 0;
 
-        temp_pix = (buff[x + y * modes[resMode]->res_x] & 0xFF);
+        temp_pix = (buff[j] & 0xFF);
         pix |=
           ((temp_pix * ((1 << (modes[resMode]->red_mask + 1)) - 1)) / 0xFF)
           << modes[resMode]->red_position;
 
-        temp_pix = ((buff[x + y * modes[resMode]->res_x] >> 8) & 0xFF);
+        temp_pix = ((buff[j] >> 8) & 0xFF);
         pix |=
           ((temp_pix * ((1 << (modes[resMode]->green_mask + 1)) - 1)) / 0xFF)
           << modes[resMode]->green_position;
 
-        temp_pix = ((buff[x + y * modes[resMode]->res_x] >> 16) & 0xFF);
+        temp_pix = ((buff[j++] >> 16) & 0xFF);
         pix |=
           ((temp_pix * ((1 << (modes[resMode]->blue_mask + 1)) - 1)) / 0xFF)
           << modes[resMode]->blue_position;

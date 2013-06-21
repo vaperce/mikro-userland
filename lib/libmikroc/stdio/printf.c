@@ -30,7 +30,7 @@ static void handle_int(s_buff *buff, char mode, int n)
   else if (mode == 'u')
     len = uitoa_base((unsigned int)n, s, 10);
   else if (mode == 'x')
-    len = itoa_base(n, s, 16);
+    len = uitoa_base((unsigned int)n, s, 16);
   else if (mode == 'o')
     len = itoa_base(n, s, 8);
   else

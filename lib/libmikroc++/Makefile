@@ -1,6 +1,6 @@
 # Makefile
 
-include ../../Makefile.rules
+include Makefile.rules
 
 SRC = new.cc
 
@@ -10,7 +10,7 @@ LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 
-include ../../Makefile.common
+include $(MK)Makefile.common
 -include $(DEPS)
 
 # EOF

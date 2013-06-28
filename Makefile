@@ -11,7 +11,7 @@ endif
 
 SUBDIRS	= lib/ loopd/ vesa/ prez/
 
-include Makefile.subdirs
+-include $(MK)Makefile.subdirs
 
 distclean::
 	$(RM) -R build* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)

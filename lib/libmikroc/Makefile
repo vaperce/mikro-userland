@@ -1,6 +1,6 @@
 # Makefile
 
-include ../../Makefile.rules
+include Makefile.rules
 
 SRC = string/strlen.c\
 			string/memcpy.c\
@@ -24,7 +24,7 @@ LIB_TYPE = STATIC
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
-include ../../Makefile.common
+include $(MK)Makefile.common
 -include $(DEPS)
 
 # EOF

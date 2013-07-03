@@ -1,5 +1,5 @@
-README
-======
+mikro-userland
+==============
 
 Userland for mikro
 This project contains drivers, libs and applications for the mikro kernel.
@@ -12,5 +12,4 @@ Libs:
 
 Founders:
 ---------
-Julien Freche
-Victor Apercé
+Julien Freche, Victor Apercé

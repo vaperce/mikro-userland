@@ -220,7 +220,7 @@ static void* large_malloc(size_t size)
 static pmeta find_free_block(size_t size)
 {
   size_t current = order(size) - MIN_SHIFT;
-  size_t max = PAGE_SHIFT - 2 - MIN_SHIFT;
+  size_t max = PAGE_SHIFT - MIN_SHIFT;
 
   for (; current < max; current++)
   {

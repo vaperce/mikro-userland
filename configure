@@ -169,12 +169,20 @@ case $TARGET_ARCH in
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
     ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
+
+    # FIXME: these flags has to be removed when kernel handle sse save/restore
+    CXXFLAGS="$CXXFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow"
+    CFLAGS="$CFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow" 
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
     ARCH_MACRO="MIKRO64"
     ARCH_GENERIC="x86"
     CXXFLAGS="$CXXFLAGS -m64"
+
+    # FIXME: these flags has to be removed when kernel handle sse save/restore
+    CXXFLAGS="$CXXFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow"
+    CFLAGS="$CFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow" 
     ;;
   "armv7")
     ARCH_MACRO="MIKRO32"

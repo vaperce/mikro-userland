@@ -102,6 +102,27 @@ struct VM86Regs
  */
 int mikro_vm8086(struct VM86Regs *regs, u8 intNum);
 
+/**
+ * \fn mikro_in
+ * \brief in - x86 in io port
+ *
+ * \param port IO port
+ * \param size 1,2,4 size of the value to retrieve
+ * \return value asked on IO port
+ */
+int mikro_in(u16 port, u8 size);
+
+/**
+ * \fn mikro_in
+ * \brief in - x86 in io port
+ *
+ * \param port IO port
+ * \param value value to output
+ * \param size 1,2,4 size of the value to retrieve
+ * \return < 0 on error
+ */
+int mikro_out(u16 port, u32 value, u8 size);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

@@ -2,7 +2,7 @@
 
 include Makefile.rules
 
-SRC = ipc.c debug.c mman.c vm8086.c
+SRC = ipc.c debug.c mman.c vm8086.c io.c
 
 CFLAGS += -Iinclude/
 TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikro

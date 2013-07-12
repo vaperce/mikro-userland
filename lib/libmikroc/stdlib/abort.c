@@ -20,6 +20,8 @@ __attribute__((noreturn)) void abort_print(const char* str)
 {
 #ifdef DEBUG
   mikro_debug(str);
+#else
+  (void)str;
 #endif
   abort();
 }

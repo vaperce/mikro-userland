@@ -21,6 +21,6 @@ int mikro_out(u16 port, u32 value, u8 size)
 {
   int res;
 
-  SYSCALL3(SYS_IN, res, port, value, size);
+  SYSCALL3(SYS_OUT, res, port, value, size);
   return res;
 }

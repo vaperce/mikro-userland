@@ -24,8 +24,6 @@ struct mhandle
   size_t dprivate;
 };
 
-typedef size_t timeout_t;
-
 /* --------------------- Common --------------------- */
 /**
  * \fn channel_create
@@ -68,12 +66,12 @@ int channel_open(const char* name, u32 flags);
  * \param ch chandle
  * \param mess buffer message, cannot be NULL
  * \param size message size
- * \param t timeout
+ * \param flags Options for IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_send(int ch, const void* mess, size_t size, timeout_t t);
+int channel_send(int ch, const void* mess, size_t size, u32 flags);
 /**
  * \fn channel_recv
  * \brief Receive a message from a process
@@ -82,13 +80,12 @@ int channel_send(int ch, const void* mess, size_t size, timeout_t t);
  * \param mess buffer message, cannot be NULL. This parameter can be changed
  *        in case of map shared ipc.
  * \param size buffer size, message size on success
- * \param t timeout
  * \param flags options for the IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_recv(int ch, void** mess, size_t* size, timeout_t t, u32 flags);
+int channel_recv(int ch, void** mess, size_t* size, u32 flags);
 /**
  * \fn channel_srecv
  * \brief Send a message to a process and receive
@@ -99,12 +96,12 @@ int channel_recv(int ch, void** mess, size_t* size, timeout_t t, u32 flags);
  * \param ch chandle (can be CHANNEL_FROM_ALL)
  * \param mess buffer message, cannot be NULL
  * \param size buffer size, message size on success
- * \param t timeout
+ * \param flags options for the IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int channel_srecv(int ch, void* mess, size_t* size, timeout_t t);
+int channel_srecv(int ch, void* mess, size_t* size, u32 flags);
 
 /* --------------------- Server --------------------- */
 /**

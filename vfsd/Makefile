@@ -2,7 +2,7 @@
 
 include ../Makefile.rules
 
-SRC = main.cc
+SRC = $(wildcard *.cc)
 
 TARGET = $(BUILD_PATH)vfsd
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o))

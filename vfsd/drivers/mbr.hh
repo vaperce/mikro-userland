@@ -36,10 +36,4 @@ struct BootSector
   u16 signature;
 } __attribute__((packed));
 
-/*
- * Return the lba of the first sector of the first
- * ext2 bootable parition
- */
-u32 findBootable(struct BootSector* bsector);
-
 #endif /* !MBR_H_ */

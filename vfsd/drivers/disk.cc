@@ -7,8 +7,11 @@
  */
 
 #include <mikro/mikro.h>
+#include <stdio.h>
+#include <fs/ext2/ext2.hh>
 
 #include "disk.hh"
+#include "mbr.hh"
 
 #define DATA_PORT 0x1f0
 #define DRIVE_SELECT_PORT 0x1f6
@@ -25,9 +28,16 @@
 #define INW(A, B) (B) = mikro_in((A), 2)
 #define INB(A, B) (B) = mikro_in((A), 1)
 
-void readATA(enum Drive drive, u64 lba, u16 count, short* buff)
+Disk::Disk(enum Drive d)
+  : _bs(0),
+    _drive(d)
 {
-  OUTB(DRIVE_SELECT_PORT, drive);
+}
+
+void Disk::readBlock(u64 lba, u16 count, char* cbuff)
+{
+  short* buff = (short*)cbuff;
+  OUTB(DRIVE_SELECT_PORT, _drive);
 
   OUTB(SECTOR_COUNT_PORT, (u8)(count >> 8));
   OUTB(LBA_LOW_PORT, (u8)(lba >> 3 * 8));
@@ -62,4 +72,33 @@ void readATA(enum Drive drive, u64 lba, u16 count, short* buff)
       buff++;
     }
   }
+}
+
+int Disk::findPartitions()
+{
+  _bs = new BootSector();
+  // XXX: Check for errors
+
+  readBlock(0, 1, (char*)_bs);
+
+  if (_bs->signature != MBR_SIGNATURE)
+    printf("Boot Sector is not valid.");
+
+  _prts = new Partition*[4];
+  // XXX: Check for errors
+
+  for (u8 i = 0; i < 4; i++)
+  {
+    struct PartitionEntry* current = &(_bs->part[i]);
+
+    if (current->system_id == LINUX_PARTITION)
+    {
+      _prts[_prts_size++] = new Ext2Partition(current->lba_start);
+      // XXX: Check for errors
+    }
+  }
+
+  printf("No bootable ext2 partition found.");
+
+  return 0;
 }

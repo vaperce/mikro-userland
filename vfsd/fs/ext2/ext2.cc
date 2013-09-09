@@ -16,7 +16,8 @@
 #include "ext2_private.hh"
 #include "ext2_file.hh"
 
-Ext2Partition::Ext2Partition()
+Ext2Partition::Ext2Partition(u64 lba)
+  : _lba (lba)
 {
   ext2GetSuper();
   ext2GetBlock();
@@ -45,7 +46,7 @@ void Ext2Partition::ext2GetSuper()
 {
   _spb = new Ext2Super();
   // XXX: Check for errors
-  _sto->readBlock(*_lba + EXT2_SPB_OFFSET,
+  _sto->readBlock(_lba + EXT2_SPB_OFFSET,
                   EXT2_SPB_SIZE / 512, (char*)_spb);
   // XXX: Check for errors
 
@@ -57,7 +58,7 @@ void Ext2Partition::ext2GetBlock()
 {
   _bgd = new Ext2BlockGroupEntry();
   // XXX: Check for errors
-  _sto->readBlock(*_lba + EXT2_BGD_OFFSET,
+  _sto->readBlock(_lba + EXT2_BGD_OFFSET,
                   (1024 << _spb->s_log_block_size) / 512,
                   (char*)_bgd);
   // XXX: Check for errors
@@ -74,7 +75,7 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
   char buff[1024 << _spb->s_log_block_size];
   struct Ext2Inode* new_ino = new Ext2Inode();
   // XXX: Check for errors
-  _sto->readBlock(*_lba + blk / 512, 1, buff);
+  _sto->readBlock(_lba + blk / 512, 1, buff);
   // XXX: Check for errors
 
   memcpy(new_ino, buff + (blk % 512), sizeof (struct Ext2Inode));
@@ -84,7 +85,7 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
 
 int Ext2Partition::readBlock(u32 ext2_blk_idx, char* buff)
 {
-  _sto->readBlock(*_lba + ((getBlockSize() / 512) * ext2_blk_idx),
+  _sto->readBlock(_lba + ((getBlockSize() / 512) * ext2_blk_idx),
                   getBlockSize() / 512, buff);
   // XXX: Check for errors
   return 1;

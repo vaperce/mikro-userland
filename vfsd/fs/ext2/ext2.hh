@@ -1,13 +1,15 @@
 /*
- * File: ext2.h
+ * File: ext2.hh
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Minimalist read only ext2 implementation
  *
  */
 
-#ifndef EXT2_H_
-# define EXT2_H_
+#ifndef EXT2_HH_
+# define EXT2_HH_
+
+# include <mikro/types.h>
 
 # define EXT2_SUPER_MAGIC 0xEF53
 # define EXT2_SPB_OFFSET 2
@@ -129,27 +131,31 @@ struct Ext2DirectoryEntry
   char name[0];
 }__attribute__((packed));
 
-struct Ext2Infos
+# include <partition.hh>
+
+class Ext2Partition : public Partition
 {
-  u64* lba;
-  struct Ext2Super* spb;
-  struct Ext2BlockGroupEntry* bgd;
+  public:
+    Ext2Partition();
+    virtual File* open(char* name);
+    virtual int read(File* f, char* buff, size_t off, size_t size);
+
+  private:
+    void ext2GetSuper();
+    void ext2GetBlock();
+    struct Ext2Inode* ext2GetInode(u32 ino_nb);
+    void ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size, char* buff);
+    u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb, u32 blk_size);
+    struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Inode* dir,
+                                         const char* name);
+    void ext2ReadFileContent(const struct Ext2Inode* file,
+                             char* buff, u32 off, u32 size);
+
+    u64* _lba;
+    struct Ext2Super* _spb;
+    struct Ext2BlockGroupEntry* _bgd;
+
+    struct Ext2Inode* _wd;
 };
 
-/* Functions to manipulate ext2 */
-void ext2GetSuper(struct Ext2Infos* info);
-
-void ext2GetBlock(struct Ext2Infos* info);
-
-struct Ext2Inode* ext2GetInode(const struct Ext2Infos* info,
-                               char* buff, u32 ino_nb);
-
-struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
-                                     const struct Ext2Inode* dir,
-                                     char* buff, const char* name);
-
-void ext2ReadFileContent(const struct Ext2Infos* infos,
-                         const struct Ext2Inode* file,
-                         char* buff, u32 off, u32 size);
-
-#endif /* !EXT2_H_ */
+#endif /* !EXT2_HH_ */

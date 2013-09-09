@@ -1,5 +1,5 @@
 /*
- * File: ata_pio_48.c
+ * File: disk.cc
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: ATA PIO 48 bits driver
@@ -8,7 +8,7 @@
 
 #include <mikro/mikro.h>
 
-#include "ata_pio_48.hh"
+#include "disk.hh"
 
 #define DATA_PORT 0x1f0
 #define DRIVE_SELECT_PORT 0x1f6

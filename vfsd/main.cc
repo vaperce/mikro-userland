@@ -6,9 +6,7 @@
  *
  */
 
-#include "super.hh"
-
-extern "C" void _start()
+int main(void)
 {
   while (1)
     continue;

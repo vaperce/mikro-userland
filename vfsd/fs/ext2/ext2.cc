@@ -9,87 +9,87 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <drivers/ata_pio_48.hh>
+
+#include <storage.hh>
 
 #include "ext2.hh"
 
-#define CACHE_SIZE 5
 #define MIN(A,B) ((A) > (B) ? (B) : (A))
 
-void ext2GetSuper(struct Ext2Infos* info)
+Ext2Partition::Ext2Partition()
 {
-  enum Drive d = Master;
+  ext2GetSuper();
+  ext2GetBlock();
+  _wd = ext2GetInode(EXT2_ROOT_INO);
+}
 
-  readATA(d, *info->lba + EXT2_SPB_OFFSET,
-          EXT2_SPB_SIZE / 512, (short*)info->spb);
+File* Ext2Partition::open(char* name)
+{
+  (void)name;
+  return 0;
+}
 
-  if (info->spb->s_magic != EXT2_SUPER_MAGIC)
+int Ext2Partition::read(File* f, char* buff, size_t off, size_t size)
+{
+  (void)f;
+  (void)buff;
+  (void)off;
+  (void)size;
+
+  return 0;
+}
+
+void Ext2Partition::ext2GetSuper()
+{
+  _spb = new Ext2Super();
+  // XXX: Check for errors
+  _sto->readBlock(*_lba + EXT2_SPB_OFFSET,
+                  EXT2_SPB_SIZE / 512, (char*)_spb);
+  // XXX: Check for errors
+
+  if (_spb->s_magic != EXT2_SUPER_MAGIC)
     printf("Invalid super block in ext2 partition");
 }
 
-void ext2GetBlock(struct Ext2Infos* info)
+void Ext2Partition::ext2GetBlock()
 {
-  enum Drive d = Master;
-
-  readATA(d, *info->lba + EXT2_BGD_OFFSET,
-          (1024 << info->spb->s_log_block_size) / 512,
-          (short*)info->bgd);
+  _bgd = new Ext2BlockGroupEntry();
+  // XXX: Check for errors
+  _sto->readBlock(*_lba + EXT2_BGD_OFFSET,
+                  (1024 << _spb->s_log_block_size) / 512,
+                  (char*)_bgd);
+  // XXX: Check for errors
 }
 
-struct Ext2Inode* ext2GetInode(const struct Ext2Infos* info,
-                               char* buff, u32 ino_nb)
+struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
 {
-  enum Drive d = Master;
-  u32 bg = (ino_nb - 1) / info->spb->s_inodes_per_group;
-  u32 ino_idx = (ino_nb - 1) % info->spb->s_inodes_per_group;
-  u32 blk = info->bgd[bg].bg_inode_table *
-            (1024 << (info->spb->s_log_block_size))+
-            ino_idx * info->spb->s_inode_size;
+  u32 bg = (ino_nb - 1) / _spb->s_inodes_per_group;
+  u32 ino_idx = (ino_nb - 1) % _spb->s_inodes_per_group;
+  u32 blk = _bgd[bg].bg_inode_table *
+            (1024 << (_spb->s_log_block_size))+
+            ino_idx * _spb->s_inode_size;
 
-  readATA(d, *info->lba + blk / 512, 1, (short*)buff);
+  char buff[1024 << _spb->s_log_block_size];
+  struct Ext2Inode* new_ino = new Ext2Inode();
+  // XXX: Check for errors
+  _sto->readBlock(*_lba + blk / 512, 1, buff);
+  // XXX: Check for errors
 
-  return (struct Ext2Inode*)(buff + (blk % 512));
+  memcpy(new_ino, buff + (blk % 512), sizeof (struct Ext2Inode));
+
+  return new_ino;
 }
 
-static void ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
-                                char* buff, u64 lba)
+void Ext2Partition::ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
+                                        char* buff)
 {
-  enum Drive d = Master;
-
-  readATA(d, lba + ((ext2_blk_size / 512) * ext2_blk_idx),
-          ext2_blk_size / 512, (short*)buff);
+  _sto->readBlock(*_lba + ((ext2_blk_size / 512) * ext2_blk_idx),
+                  ext2_blk_size / 512, buff);
+  // XXX: Check for errors
 }
 
-void ext2ReadBlkFromCache(u32 ext2_blk_idx, u32 ext2_blk_size,
-                          char* buff, u64 lba)
-{
-  static char* cache = 0;
-  static u64* cache_idx = 0;
-  static int block_count = 0;
-
-  if (cache == 0)
-  {
-    cache = (char*)malloc(sizeof (char) * CACHE_SIZE * ext2_blk_size);
-    cache_idx = (u64*)calloc(CACHE_SIZE, sizeof (u64));
-  }
-
-  for (u32 i = 0; i < CACHE_SIZE; i++)
-    if (cache_idx[i] == ext2_blk_idx)
-    {
-      memcpy(buff, cache + i * ext2_blk_size, ext2_blk_size);
-      return;
-    }
-
-  ext2ReadBlkFromDisk(ext2_blk_idx, ext2_blk_size, buff, lba);
-
-  memcpy(cache + block_count * ext2_blk_size, buff, ext2_blk_size);
-  cache_idx[block_count] = ext2_blk_idx;
-  block_count++;
-  block_count %= CACHE_SIZE;
-}
-
-static u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb,
-                       u32 blk_size, u64 lba)
+u32 Ext2Partition::findBlockID(const struct Ext2Inode* file, u32 blk_nb,
+                               u32 blk_size)
 {
   if (blk_nb < EXT2_SIMPLE_INDIR)
     return file->i_block[blk_nb];
@@ -115,28 +115,28 @@ static u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb,
 
   memcpy(buff, (void*)file->i_block, 15 * sizeof (u32));
   current_id += count;
-  ext2ReadBlkFromCache(buff[current_id], blk_size, (char*)buff, lba);
+  ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff);
+  // XXX: Check for errors
 
   while (count)
   {
     pow /= blk_id_per_blk;
     current_id = blk_nb / pow;
     blk_nb = blk_nb % pow;
-    ext2ReadBlkFromCache(buff[current_id], blk_size, (char*)buff, lba);
+    ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff);
     --count;
   }
 
   return buff[blk_nb];
 }
 
-struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
-                                     const struct Ext2Inode* dir,
-                                     char* buff, const char* name)
+struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const struct Ext2Inode* dir,
+                                                    const char* name)
 {
   if ((dir->i_mode & EXT2_S_IFDIR) == 0)
     printf("Inode does not point to a directory");
 
-  u32 blk_size = 1024 << info->spb->s_log_block_size;
+  u32 blk_size = 1024 << _spb->s_log_block_size;
   char blk_buff[blk_size];
   char *current;
   u32 blocks = dir->i_blocks / (blk_size / 512);
@@ -146,11 +146,11 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
 
   for (u32 i = 0; i < blocks; i++)
   {
-    u32 blk_current = findBlockID(dir, i, blk_size, *info->lba);
+    u32 blk_current = findBlockID(dir, i, blk_size);
     if (blk_current == 0)
       break;
 
-    ext2ReadBlkFromDisk(blk_current, blk_size, blk_buff, *info->lba);
+    ext2ReadBlkFromDisk(blk_current, blk_size, blk_buff);
     current = blk_buff;
 
     while (1)
@@ -159,7 +159,7 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
 
       if (dirent->name_len == name_len)
         if (!strncmp(name, dirent->name, name_len))
-          return ext2GetInode(info, buff, dirent->inode);
+          return ext2GetInode(dirent->inode);
 
       current_read += dirent->rec_len;
       if (current_read >= total)
@@ -173,23 +173,22 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
   return 0;
 }
 
-void ext2ReadFileContent(const struct Ext2Infos* info,
-                         const struct Ext2Inode* file,
-                         char* buff, u32 off, u32 size)
+void Ext2Partition::ext2ReadFileContent(const struct Ext2Inode* file,
+                                        char* buff, u32 off, u32 size)
 {
-  u32 blk_size = 1024 << info->spb->s_log_block_size;
+  u32 blk_size = 1024 << _spb->s_log_block_size;
   u32 current_block_nb = off / blk_size;
 
   off %= blk_size;
   while (size)
   {
-    u32 blk_current = findBlockID(file, current_block_nb++, blk_size, *info->lba);
+    u32 blk_current = findBlockID(file, current_block_nb++, blk_size);
     if (blk_current == 0)
       break;
 
     if (size > blk_size && off == 0)
     {
-      ext2ReadBlkFromDisk(blk_current, blk_size, buff, *info->lba);
+      ext2ReadBlkFromDisk(blk_current, blk_size, buff);
       size -= blk_size;
       buff += blk_size;
     }
@@ -198,7 +197,7 @@ void ext2ReadFileContent(const struct Ext2Infos* info,
       char tmp_buff[blk_size];
       u32 to_read = MIN(blk_size - off, size);
 
-      ext2ReadBlkFromDisk(blk_current, blk_size, tmp_buff, *info->lba);
+      ext2ReadBlkFromDisk(blk_current, blk_size, tmp_buff);
       memcpy(buff, tmp_buff + off, to_read);
       size -= to_read;
       buff += to_read;

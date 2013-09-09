@@ -2,7 +2,7 @@
 
 include Makefile.rules
 
-SRC = new.cc
+SRC = new.cc __cxa_pure_virtual.cc
 
 CXXFLAGS += -I../libmikroc/include/
 TARGET_LIB = $(BUILD_ROOT_PATH)$(LIB_FOLDER)libmikroc++

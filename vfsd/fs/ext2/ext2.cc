@@ -9,7 +9,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "ata_pio_48.hh"
+#include <drivers/ata_pio_48.hh>
 
 #include "ext2.hh"
 

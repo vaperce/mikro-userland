@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "ext2.hh"
+#include "ext2_private.hh"
 #include "ext2_file.hh"
 
 #define MIN(A,B) ((A) > (B) ? (B) : (A))
@@ -55,4 +56,9 @@ int Ext2File::read(char* buff, size_t off, size_t size)
   }
 
   return 1;
+}
+
+size_t Ext2File::size()
+{
+  return _ino->i_size;
 }

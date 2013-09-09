@@ -9,6 +9,8 @@
 #ifndef FILE_HH_
 # define FILE_HH_
 
+# include <mikro/types.h>
+
 class Partition;
 
 class File
@@ -21,6 +23,7 @@ class File
     }
 
     virtual int read(char* buff, size_t off, size_t size) = 0;
+    virtual size_t size() = 0;
 
   protected:
     Partition* _prt;

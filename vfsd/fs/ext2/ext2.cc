@@ -59,13 +59,11 @@ void Ext2Partition::ext2GetSuper()
 
 void Ext2Partition::ext2GetBlock()
 {
-  char buff[1024 << _spb->s_log_block_size];
-
   _bgd = (struct Ext2BlockGroupEntry*)malloc(getBlockSize());
   // XXX: Check for errors
   _sto->readBlock(_lba + EXT2_BGD_OFFSET,
                   (1024 << _spb->s_log_block_size) / 512,
-                  buff);
+                  (char*)_bgd);
   // XXX: Check for errors
 }
 
@@ -73,8 +71,7 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
 {
   u32 bg = (ino_nb - 1) / _spb->s_inodes_per_group;
   u32 ino_idx = (ino_nb - 1) % _spb->s_inodes_per_group;
-  u32 blk = _bgd[bg].bg_inode_table *
-            (getBlockSize()) +
+  u32 blk = _bgd[bg].bg_inode_table * getBlockSize() +
             ino_idx * _spb->s_inode_size;
 
   char buff[1024 << _spb->s_log_block_size];

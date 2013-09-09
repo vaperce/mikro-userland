@@ -8,6 +8,8 @@
 
 #include <stdio.h>
 
+#include <file.hh>
+#include <partition.hh>
 #include <drivers/disk.hh>
 
 int main(void)
@@ -16,6 +18,22 @@ int main(void)
   d->findPartitions();
 
   printf("%d partitions found", d->prts_size);
+
+  Partition* p = d->prts[0];
+
+  File* f = p->open("mikrob.conf");
+
+  if (!f)
+    printf("Unable to open file!");
+
+  size_t size = f->size();
+  char buff[size + 1];
+  printf("File has a size of %d", size);
+  if (!f->read(buff, 0, size))
+    printf("Error while reading");
+  buff[size] = 0;
+
+  printf("Content: %s", buff);
 
   while (1)
     continue;

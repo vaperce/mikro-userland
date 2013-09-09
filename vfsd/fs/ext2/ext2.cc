@@ -44,11 +44,14 @@ u32 Ext2Partition::getBlockSize()
 
 void Ext2Partition::ext2GetSuper()
 {
+  char buff[EXT2_SPB_SIZE];
+
   _spb = new Ext2Super();
   // XXX: Check for errors
   _sto->readBlock(_lba + EXT2_SPB_OFFSET,
-                  EXT2_SPB_SIZE / 512, (char*)_spb);
+                  EXT2_SPB_SIZE / 512, buff);
   // XXX: Check for errors
+  memcpy(_spb, buff, EXT2_SPB_SIZE);
 
   if (_spb->s_magic != EXT2_SUPER_MAGIC)
     printf("Invalid super block in ext2 partition");
@@ -56,11 +59,13 @@ void Ext2Partition::ext2GetSuper()
 
 void Ext2Partition::ext2GetBlock()
 {
-  _bgd = new Ext2BlockGroupEntry();
+  char buff[1024 << _spb->s_log_block_size];
+
+  _bgd = (struct Ext2BlockGroupEntry*)malloc(getBlockSize());
   // XXX: Check for errors
   _sto->readBlock(_lba + EXT2_BGD_OFFSET,
                   (1024 << _spb->s_log_block_size) / 512,
-                  (char*)_bgd);
+                  buff);
   // XXX: Check for errors
 }
 
@@ -69,13 +74,13 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
   u32 bg = (ino_nb - 1) / _spb->s_inodes_per_group;
   u32 ino_idx = (ino_nb - 1) % _spb->s_inodes_per_group;
   u32 blk = _bgd[bg].bg_inode_table *
-            (1024 << (_spb->s_log_block_size))+
+            (getBlockSize()) +
             ino_idx * _spb->s_inode_size;
 
   char buff[1024 << _spb->s_log_block_size];
   struct Ext2Inode* new_ino = new Ext2Inode();
   // XXX: Check for errors
-  _sto->readBlock(_lba + blk / 512, 1, buff);
+  _sto->readBlock(_lba + blk / 512, getBlockSize() / 512, buff);
   // XXX: Check for errors
 
   memcpy(new_ino, buff + (blk % 512), sizeof (struct Ext2Inode));

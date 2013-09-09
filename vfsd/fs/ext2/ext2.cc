@@ -2,7 +2,7 @@
  * File: ext2.c
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
- * Description: Minimalist read only ext2 implementation
+ * Description: ext2 partition
  *
  */
 
@@ -15,8 +15,6 @@
 #include "ext2.hh"
 #include "ext2_private.hh"
 #include "ext2_file.hh"
-
-#define MIN(A,B) ((A) > (B) ? (B) : (A))
 
 Ext2Partition::Ext2Partition()
 {
@@ -38,14 +36,9 @@ File* Ext2Partition::open(const char* name)
   return new_f;
 }
 
-int Ext2Partition::read(File* f, char* buff, size_t off, size_t size)
+u32 Ext2Partition::getBlockSize()
 {
-  (void)f;
-  (void)buff;
-  (void)off;
-  (void)size;
-
-  return 0;
+  return (1024 << _spb->s_log_block_size);
 }
 
 void Ext2Partition::ext2GetSuper()
@@ -89,54 +82,12 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
   return new_ino;
 }
 
-void Ext2Partition::ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
-                                        char* buff)
+int Ext2Partition::readBlock(u32 ext2_blk_idx, char* buff)
 {
-  _sto->readBlock(*_lba + ((ext2_blk_size / 512) * ext2_blk_idx),
-                  ext2_blk_size / 512, buff);
+  _sto->readBlock(*_lba + ((getBlockSize() / 512) * ext2_blk_idx),
+                  getBlockSize() / 512, buff);
   // XXX: Check for errors
-}
-
-u32 Ext2Partition::findBlockID(const struct Ext2Inode* file, u32 blk_nb,
-                               u32 blk_size)
-{
-  if (blk_nb < EXT2_SIMPLE_INDIR)
-    return file->i_block[blk_nb];
-
-  u32 blk_id_per_blk = blk_size / sizeof (u32);
-  u32 buff[blk_id_per_blk];
-  u32 limit = blk_id_per_blk;
-  u32 pow = blk_id_per_blk;
-  u16 count = 0;
-  u32 current_id = EXT2_SIMPLE_INDIR;
-
-  blk_nb -= EXT2_SIMPLE_INDIR;
-  while (blk_nb > limit)
-  {
-    count++;
-    blk_nb -= pow;
-    pow *= blk_id_per_blk;
-    limit += pow;
-  }
-
-  if (current_id + count > EXT2_TRIPLE_INDIR)
-    printf("Incorrect block id");
-
-  memcpy(buff, (void*)file->i_block, 15 * sizeof (u32));
-  current_id += count;
-  ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff);
-  // XXX: Check for errors
-
-  while (count)
-  {
-    pow /= blk_id_per_blk;
-    current_id = blk_nb / pow;
-    blk_nb = blk_nb % pow;
-    ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff);
-    --count;
-  }
-
-  return buff[blk_nb];
+  return 1;
 }
 
 struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const struct Ext2Inode* dir,
@@ -155,11 +106,11 @@ struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const struct Ext2Inode* dir,
 
   for (u32 i = 0; i < blocks; i++)
   {
-    u32 blk_current = findBlockID(dir, i, blk_size);
+    u32 blk_current = findBlockID(dir, i);
     if (blk_current == 0)
       break;
 
-    ext2ReadBlkFromDisk(blk_current, blk_size, blk_buff);
+    readBlock(blk_current, blk_buff);
     current = blk_buff;
 
     while (1)
@@ -182,35 +133,44 @@ struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const struct Ext2Inode* dir,
   return 0;
 }
 
-void Ext2Partition::ext2ReadFileContent(const struct Ext2Inode* file,
-                                        char* buff, u32 off, u32 size)
+u32 Ext2Partition::findBlockID(const struct Ext2Inode* file, u32 blk_nb)
 {
-  u32 blk_size = 1024 << _spb->s_log_block_size;
-  u32 current_block_nb = off / blk_size;
+  if (blk_nb < EXT2_SIMPLE_INDIR)
+    return file->i_block[blk_nb];
 
-  off %= blk_size;
-  while (size)
+  u32 blk_size = getBlockSize();
+  u32 blk_id_per_blk = blk_size / sizeof (u32);
+  u32 buff[blk_id_per_blk];
+  u32 limit = blk_id_per_blk;
+  u32 pow = blk_id_per_blk;
+  u16 count = 0;
+  u32 current_id = EXT2_SIMPLE_INDIR;
+
+  blk_nb -= EXT2_SIMPLE_INDIR;
+  while (blk_nb > limit)
   {
-    u32 blk_current = findBlockID(file, current_block_nb++, blk_size);
-    if (blk_current == 0)
-      break;
-
-    if (size > blk_size && off == 0)
-    {
-      ext2ReadBlkFromDisk(blk_current, blk_size, buff);
-      size -= blk_size;
-      buff += blk_size;
-    }
-    else
-    {
-      char tmp_buff[blk_size];
-      u32 to_read = MIN(blk_size - off, size);
-
-      ext2ReadBlkFromDisk(blk_current, blk_size, tmp_buff);
-      memcpy(buff, tmp_buff + off, to_read);
-      size -= to_read;
-      buff += to_read;
-      off = 0;
-    }
+    count++;
+    blk_nb -= pow;
+    pow *= blk_id_per_blk;
+    limit += pow;
   }
+
+  if (current_id + count > EXT2_TRIPLE_INDIR)
+    printf("Incorrect block id");
+
+  memcpy(buff, (void*)file->i_block, 15 * sizeof (u32));
+  current_id += count;
+  readBlock(buff[current_id], (char*)buff);
+  // XXX: Check for errors
+
+  while (count)
+  {
+    pow /= blk_id_per_blk;
+    current_id = blk_nb / pow;
+    blk_nb = blk_nb % pow;
+    readBlock(buff[current_id], (char*)buff);
+    --count;
+  }
+
+  return buff[blk_nb];
 }

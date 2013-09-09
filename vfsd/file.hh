@@ -20,7 +20,9 @@ class File
       (void)_prt;
     }
 
-  private:
+    virtual int read(char* buff, size_t off, size_t size) = 0;
+
+  protected:
     Partition* _prt;
 };
 

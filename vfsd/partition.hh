@@ -16,7 +16,6 @@ class Partition
 {
   public:
     virtual File* open(const char* name) = 0;
-    virtual int read(File* f, char* buff, size_t off, size_t size) = 0;
 
   protected:
     Storage* _sto;

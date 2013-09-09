@@ -84,7 +84,7 @@ int Disk::findPartitions()
   if (_bs->signature != MBR_SIGNATURE)
     printf("Boot Sector is not valid.");
 
-  _prts = new Partition*[4];
+  prts = new Partition*[4];
   // XXX: Check for errors
 
   for (u8 i = 0; i < 4; i++)
@@ -93,7 +93,7 @@ int Disk::findPartitions()
 
     if (current->system_id == LINUX_PARTITION)
     {
-      _prts[_prts_size++] = new Ext2Partition(this, current->lba_start);
+      prts[prts_size++] = new Ext2Partition(this, current->lba_start);
       // XXX: Check for errors
     }
   }

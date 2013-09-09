@@ -18,7 +18,7 @@ struct Ext2Inode;
 class Ext2Partition : public Partition
 {
   public:
-    Ext2Partition(u64 lba);
+    Ext2Partition(Storage* sto, u64 lba);
     virtual File* open(const char* name);
 
     int readBlock(u32 blk_idx, char* buff);

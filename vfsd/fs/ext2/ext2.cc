@@ -16,8 +16,8 @@
 #include "ext2_private.hh"
 #include "ext2_file.hh"
 
-Ext2Partition::Ext2Partition(u64 lba)
-  : _lba (lba)
+Ext2Partition::Ext2Partition(Storage* sto, u64 lba)
+  : Partition(sto), _lba (lba)
 {
   ext2GetSuper();
   ext2GetBlock();

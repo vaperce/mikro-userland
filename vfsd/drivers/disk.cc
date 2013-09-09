@@ -93,12 +93,10 @@ int Disk::findPartitions()
 
     if (current->system_id == LINUX_PARTITION)
     {
-      _prts[_prts_size++] = new Ext2Partition(current->lba_start);
+      _prts[_prts_size++] = new Ext2Partition(this, current->lba_start);
       // XXX: Check for errors
     }
   }
-
-  printf("No bootable ext2 partition found.");
 
   return 0;
 }

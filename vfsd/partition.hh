@@ -15,6 +15,10 @@ class Storage;
 class Partition
 {
   public:
+    Partition(Storage* sto)
+      : _sto (sto)
+    {
+    }
     virtual File* open(const char* name) = 0;
 
   protected:

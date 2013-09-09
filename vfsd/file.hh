@@ -14,6 +14,12 @@ class Partition;
 class File
 {
   public:
+    File(Partition* prt)
+      : _prt (prt)
+    {
+      (void)_prt;
+    }
+
   private:
     Partition* _prt;
 };

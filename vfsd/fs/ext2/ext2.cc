@@ -13,6 +13,8 @@
 #include <storage.hh>
 
 #include "ext2.hh"
+#include "ext2_private.hh"
+#include "ext2_file.hh"
 
 #define MIN(A,B) ((A) > (B) ? (B) : (A))
 
@@ -23,10 +25,17 @@ Ext2Partition::Ext2Partition()
   _wd = ext2GetInode(EXT2_ROOT_INO);
 }
 
-File* Ext2Partition::open(char* name)
+File* Ext2Partition::open(const char* name)
 {
-  (void)name;
-  return 0;
+  struct Ext2Inode* new_ino;
+  Ext2File* new_f;
+
+  if ((new_ino = ext2GetFileFromDir(_wd, name)) == 0)
+    return (File*)NULL;
+
+  new_f = new Ext2File(this, new_ino);
+
+  return new_f;
 }
 
 int Ext2Partition::read(File* f, char* buff, size_t off, size_t size)

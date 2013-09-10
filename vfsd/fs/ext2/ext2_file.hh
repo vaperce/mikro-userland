@@ -17,6 +17,7 @@ class Ext2File : public File
 {
   public:
     Ext2File(Ext2Partition *prt, struct Ext2Inode* ino);
+    ~Ext2File();
 
     virtual int read(char* buff, size_t off, size_t size);
     virtual size_t size();

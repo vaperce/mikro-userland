@@ -30,6 +30,9 @@ class Process
       _current_d = current;
     }
 
+    int registerFile(File* f);
+    int unregisterFile(File* f);
+
   private:
     File* _fds[MAX_FD];
     File* _current_d;

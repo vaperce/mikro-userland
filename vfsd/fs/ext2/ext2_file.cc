@@ -21,6 +21,11 @@ Ext2File::Ext2File(Ext2Partition *prt, struct Ext2Inode* ino)
   (void)_ino;
 }
 
+Ext2File::~Ext2File()
+{
+  delete _ino;
+}
+
 int Ext2File::read(char* buff, size_t off, size_t size)
 {
   Ext2Partition* ext2_prt = reinterpret_cast<Ext2Partition*>(_prt);

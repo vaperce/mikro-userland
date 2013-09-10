@@ -22,6 +22,8 @@ class File
       (void)_prt;
     }
 
+    virtual ~File() {};
+
     virtual int read(char* buff, size_t off, size_t size) = 0;
     virtual size_t size() = 0;
 

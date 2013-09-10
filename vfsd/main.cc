@@ -36,6 +36,7 @@ int main(void)
   buff[size] = 0;
 
   printf("Content: %s", buff);
+  p->close(self, f);
 
   while (1)
     continue;

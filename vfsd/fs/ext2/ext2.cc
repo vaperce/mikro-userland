@@ -36,8 +36,22 @@ File* Ext2Partition::open(Process* p, const char* name)
     return (File*)NULL;
 
   new_f = new Ext2File(this, new_ino);
+  if (p->registerFile(new_f) < 0)
+    printf("Unable to register file");
 
   return new_f;
+}
+
+int Ext2Partition::close(Process* p, File* f)
+{
+  if (p->unregisterFile(f) < 0)
+  {
+    printf("Unable to unregister file");
+    return -1;
+  }
+
+  delete f;
+  return 0;
 }
 
 u32 Ext2Partition::getBlockSize()

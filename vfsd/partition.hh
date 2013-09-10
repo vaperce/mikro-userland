@@ -21,6 +21,7 @@ class Partition
     {
     }
     virtual File* open(Process* p, const char* name) = 0;
+    virtual int close(Process* p, File* f) = 0;
     File* getRoot()
     {
       return _root;

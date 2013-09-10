@@ -20,6 +20,7 @@ class Ext2Partition : public Partition
   public:
     Ext2Partition(Storage* sto, u64 lba);
     virtual File* open(Process* p, const char* name);
+    virtual int close(Process* p, File* f);
 
     int readBlock(u32 blk_idx, char* buff);
     u32 getBlockSize();

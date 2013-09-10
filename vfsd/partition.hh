@@ -20,9 +20,14 @@ class Partition
     {
     }
     virtual File* open(const char* name) = 0;
+    File* getRoot()
+    {
+      return _root;
+    }
 
   protected:
     Storage* _sto;
+    File* _root;
 };
 
 #endif /* !PARTITION_HH_ */

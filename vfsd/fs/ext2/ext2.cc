@@ -21,7 +21,9 @@ Ext2Partition::Ext2Partition(Storage* sto, u64 lba)
 {
   ext2GetSuper();
   ext2GetBlock();
-  _wd = ext2GetInode(EXT2_ROOT_INO);
+
+  struct Ext2Inode* ino = ext2GetInode(EXT2_ROOT_INO);
+  _root = new Ext2File(this, ino);
 }
 
 File* Ext2Partition::open(const char* name)
@@ -29,7 +31,7 @@ File* Ext2Partition::open(const char* name)
   struct Ext2Inode* new_ino;
   Ext2File* new_f;
 
-  if ((new_ino = ext2GetFileFromDir(_wd, name)) == 0)
+  if ((new_ino = ext2GetFileFromDir(_root, name)) == 0)
     return (File*)NULL;
 
   new_f = new Ext2File(this, new_ino);
@@ -93,9 +95,10 @@ int Ext2Partition::readBlock(u32 ext2_blk_idx, char* buff)
   return 1;
 }
 
-struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const struct Ext2Inode* dir,
+struct Ext2Inode* Ext2Partition::ext2GetFileFromDir(const File* f,
                                                     const char* name)
 {
+  struct Ext2Inode* dir = ((Ext2File*)f)->getInode();
   if ((dir->i_mode & EXT2_S_IFDIR) == 0)
     printf("Inode does not point to a directory");
 

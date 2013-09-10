@@ -21,6 +21,11 @@ class Ext2File : public File
     virtual int read(char* buff, size_t off, size_t size);
     virtual size_t size();
 
+    struct Ext2Inode* getInode()
+    {
+      return _ino;
+    }
+
   private:
     struct Ext2Inode* _ino;
 };

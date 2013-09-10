@@ -29,14 +29,12 @@ class Ext2Partition : public Partition
     void ext2GetSuper();
     void ext2GetBlock();
     struct Ext2Inode* ext2GetInode(u32 ino_nb);
-    struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Inode* dir,
+    struct Ext2Inode* ext2GetFileFromDir(const File* f,
                                          const char* name);
 
     u64 _lba;
     struct Ext2Super* _spb;
     struct Ext2BlockGroupEntry* _bgd;
-
-    struct Ext2Inode* _wd;
 };
 
 #endif /* !EXT2_HH_ */

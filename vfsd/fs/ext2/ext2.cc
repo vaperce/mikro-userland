@@ -11,6 +11,7 @@
 #include <stdlib.h>
 
 #include <storage.hh>
+#include <process.hh>
 
 #include "ext2.hh"
 #include "ext2_private.hh"
@@ -26,12 +27,12 @@ Ext2Partition::Ext2Partition(Storage* sto, u64 lba)
   _root = new Ext2File(this, ino);
 }
 
-File* Ext2Partition::open(const char* name)
+File* Ext2Partition::open(Process* p, const char* name)
 {
   struct Ext2Inode* new_ino;
   Ext2File* new_f;
 
-  if ((new_ino = ext2GetFileFromDir(_root, name)) == 0)
+  if ((new_ino = ext2GetFileFromDir(p->getCurrentDirectory(), name)) == 0)
     return (File*)NULL;
 
   new_f = new Ext2File(this, new_ino);

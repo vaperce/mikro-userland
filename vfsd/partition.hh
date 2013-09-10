@@ -11,6 +11,7 @@
 
 class File;
 class Storage;
+class Process;
 
 class Partition
 {
@@ -19,7 +20,7 @@ class Partition
       : _sto (sto)
     {
     }
-    virtual File* open(const char* name) = 0;
+    virtual File* open(Process* p, const char* name) = 0;
     File* getRoot()
     {
       return _root;

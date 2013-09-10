@@ -10,6 +10,7 @@
 
 #include <file.hh>
 #include <partition.hh>
+#include <process.hh>
 #include <drivers/disk.hh>
 
 int main(void)
@@ -20,8 +21,9 @@ int main(void)
   printf("%d partitions found", d->prts_size);
 
   Partition* p = d->prts[0];
+  Process* self = new Process(d->prts[0]->getRoot());
 
-  File* f = p->open("mikrob.conf");
+  File* f = p->open(self, "mikrob.conf");
 
   if (!f)
     printf("Unable to open file!");

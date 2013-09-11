@@ -1,8 +1,13 @@
 mikro-userland
 ==============
 
-Userland for mikro
-This project contains drivers, libs and applications for the mikro kernel.
+Userland for mikro, this project contains drivers,
+libs and applications for the mikro kernel.
+
+Daemons:
+--------
+- vfsd: Virtual File System Daemon
+  - ext2 support (read only)
 
 Libs:
 -----

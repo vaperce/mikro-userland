@@ -8,6 +8,7 @@
 
 #include <mikro/mikro.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <fs/ext2/ext2.hh>
 
 #include "disk.hh"
@@ -34,7 +35,7 @@ Disk::Disk(enum Drive d)
 {
 }
 
-void Disk::readBlock(u64 lba, u16 count, char* cbuff)
+int Disk::readBlock(u64 lba, u16 count, char* cbuff)
 {
   short* buff = (short*)cbuff;
   OUTB(DRIVE_SELECT_PORT, _drive);
@@ -72,20 +73,28 @@ void Disk::readBlock(u64 lba, u16 count, char* cbuff)
       buff++;
     }
   }
+
+  return 0;
 }
 
 int Disk::findPartitions()
 {
   _bs = new BootSector();
-  // XXX: Check for errors
+  if (!_bs)
+    abort_print("VFSD: Unable to allocate BootSector");
 
-  readBlock(0, 1, (char*)_bs);
+  if (readBlock(0, 1, (char*)_bs) < 0)
+    abort_print("VFSD: Unable to read on disk");
 
   if (_bs->signature != MBR_SIGNATURE)
+  {
     printf("Boot Sector is not valid.");
+    return -1;
+  }
 
   prts = new Partition*[4];
-  // XXX: Check for errors
+  if (!prts)
+    abort_print("VFSD: no more memory");
 
   for (u8 i = 0; i < 4; i++)
   {
@@ -94,7 +103,8 @@ int Disk::findPartitions()
     if (current->system_id == LINUX_PARTITION)
     {
       prts[prts_size++] = new Ext2Partition(this, current->lba_start);
-      // XXX: Check for errors
+      if (!prts[prts_size - 1])
+        abort_print("VFSD: no more memory");
     }
   }
 

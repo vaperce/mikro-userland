@@ -7,6 +7,7 @@
  */
 
 #include <string.h>
+#include <stdlib.h>
 
 #include "ext2.hh"
 #include "ext2_private.hh"
@@ -18,7 +19,6 @@ Ext2File::Ext2File(Ext2Partition *prt, struct Ext2Inode* ino)
   : File(prt),
     _ino (ino)
 {
-  (void)_ino;
 }
 
 Ext2File::~Ext2File()
@@ -41,8 +41,9 @@ int Ext2File::read(char* buff, size_t off, size_t size)
 
     if (size > blk_size && off == 0)
     {
-      ext2_prt->readBlock(blk_current, buff);
-      // XXX: check errors here
+      if (ext2_prt->readBlock(blk_current, buff) < 0)
+        abort_print("VFSD: unable to read on disk");
+
       size -= blk_size;
       buff += blk_size;
     }
@@ -51,8 +52,8 @@ int Ext2File::read(char* buff, size_t off, size_t size)
       char tmp_buff[blk_size];
       u32 to_read = MIN(blk_size - off, size);
 
-      ext2_prt->readBlock(blk_current, tmp_buff);
-      // XXX: check errors here
+      if (ext2_prt->readBlock(blk_current, tmp_buff) < 0)
+        abort_print("VFSD: unable to read on disk");
       memcpy(buff, tmp_buff + off, to_read);
       size -= to_read;
       buff += to_read;

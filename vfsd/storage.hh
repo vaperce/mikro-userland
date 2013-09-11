@@ -21,7 +21,7 @@ class Storage
         prts(0)
     {
     }
-    virtual void readBlock(u64 lba, u16 count, char* buff) = 0;
+    virtual int readBlock(u64 lba, u16 count, char* buff) = 0;
     virtual int findPartitions() = 0;
 
     size_t prts_size;

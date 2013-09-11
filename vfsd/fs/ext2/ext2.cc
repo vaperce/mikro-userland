@@ -25,6 +25,8 @@ Ext2Partition::Ext2Partition(Storage* sto, u64 lba)
 
   struct Ext2Inode* ino = ext2GetInode(EXT2_ROOT_INO);
   _root = new Ext2File(this, ino);
+  if (!_root)
+    abort_print("VFSD: no more memory");
 }
 
 File* Ext2Partition::open(Process* p, const char* name)
@@ -36,8 +38,11 @@ File* Ext2Partition::open(Process* p, const char* name)
     return (File*)NULL;
 
   new_f = new Ext2File(this, new_ino);
+  if (!new_f)
+    abort_print("VFSD: no more memory");
+
   if (p->registerFile(new_f) < 0)
-    printf("Unable to register file");
+    abort_print("VFSD: Unable to register file");
 
   return new_f;
 }
@@ -64,24 +69,29 @@ void Ext2Partition::ext2GetSuper()
   char buff[EXT2_SPB_SIZE];
 
   _spb = new Ext2Super();
-  // XXX: Check for errors
-  _sto->readBlock(_lba + EXT2_SPB_OFFSET,
-                  EXT2_SPB_SIZE / 512, buff);
-  // XXX: Check for errors
+  if (!_spb)
+    abort_print("VFSD: no more memory");
+
+  if (_sto->readBlock(_lba + EXT2_SPB_OFFSET,
+                      EXT2_SPB_SIZE / 512, buff) < 0)
+    abort_print("VFSD: unable to read on disk");
+
   memcpy(_spb, buff, EXT2_SPB_SIZE);
 
   if (_spb->s_magic != EXT2_SUPER_MAGIC)
-    printf("Invalid super block in ext2 partition");
+    abort_print("Invalid super block in ext2 partition");
 }
 
 void Ext2Partition::ext2GetBlock()
 {
   _bgd = (struct Ext2BlockGroupEntry*)malloc(getBlockSize());
-  // XXX: Check for errors
-  _sto->readBlock(_lba + EXT2_BGD_OFFSET,
+  if (!_bgd)
+    abort_print("VFSD: no more memory");
+
+  if (_sto->readBlock(_lba + EXT2_BGD_OFFSET,
                   (1024 << _spb->s_log_block_size) / 512,
-                  (char*)_bgd);
-  // XXX: Check for errors
+                  (char*)_bgd) < 0)
+    abort_print("VFSD: unable to read on disk");
 }
 
 struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
@@ -93,9 +103,11 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
 
   char buff[1024 << _spb->s_log_block_size];
   struct Ext2Inode* new_ino = new Ext2Inode();
-  // XXX: Check for errors
-  _sto->readBlock(_lba + blk / 512, getBlockSize() / 512, buff);
-  // XXX: Check for errors
+  if (!new_ino)
+    abort_print("VFSD: no more memory");
+
+  if (_sto->readBlock(_lba + blk / 512, getBlockSize() / 512, buff) < 0)
+    abort_print("VFSD: unable to read on disk");
 
   memcpy(new_ino, buff + (blk % 512), sizeof (struct Ext2Inode));
 
@@ -104,9 +116,9 @@ struct Ext2Inode* Ext2Partition::ext2GetInode(u32 ino_nb)
 
 int Ext2Partition::readBlock(u32 ext2_blk_idx, char* buff)
 {
-  _sto->readBlock(_lba + ((getBlockSize() / 512) * ext2_blk_idx),
-                  getBlockSize() / 512, buff);
-  // XXX: Check for errors
+  if (_sto->readBlock(_lba + ((getBlockSize() / 512) * ext2_blk_idx),
+                      getBlockSize() / 512, buff) < 0)
+    abort_print("VFSD: unable to read on disk");
   return 1;
 }
 
@@ -181,8 +193,8 @@ u32 Ext2Partition::findBlockID(const struct Ext2Inode* file, u32 blk_nb)
 
   memcpy(buff, (void*)file->i_block, 15 * sizeof (u32));
   current_id += count;
-  readBlock(buff[current_id], (char*)buff);
-  // XXX: Check for errors
+  if (readBlock(buff[current_id], (char*)buff) < 0)
+    abort_print("VFSD: unable to read on disk");
 
   while (count)
   {

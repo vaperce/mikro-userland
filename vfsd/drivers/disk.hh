@@ -24,7 +24,7 @@ class Disk : public Storage
 {
   public:
     Disk(enum Drive d);
-    virtual void readBlock(u64 lba, u16 count, char* buff);
+    virtual int readBlock(u64 lba, u16 count, char* buff);
     virtual int findPartitions();
 
   private:

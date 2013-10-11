@@ -36,16 +36,17 @@ struct mhandle
  *
  */
 int channel_create(const char* name, u32 flags);
+
 /**
  * \fn channel_close
  * \brief Close a channel
  *
- * \param int chandle
+ * \param ch chandle
  *
  * \return < 0 on error, 0 on success
  *
  */
-int channel_close(int h);
+int channel_close(int ch);
 
 /* --------------------- Client --------------------- */
 /**
@@ -59,6 +60,7 @@ int channel_close(int h);
  *
  */
 int channel_open(const char* name, u32 flags);
+
 /**
  * \fn channel_send
  * \brief Send a message to a process
@@ -66,12 +68,13 @@ int channel_open(const char* name, u32 flags);
  * \param ch chandle
  * \param mess buffer message, cannot be NULL
  * \param size message size
- * \param flags Options for IPC
+ * \param flags send flags
  *
  * \return < 0 on error, chandle otherwise
  *
  */
 int channel_send(int ch, const void* mess, size_t size, u32 flags);
+
 /**
  * \fn channel_recv
  * \brief Receive a message from a process
@@ -86,6 +89,7 @@ int channel_send(int ch, const void* mess, size_t size, u32 flags);
  *
  */
 int channel_recv(int ch, void** mess, size_t* size, u32 flags);
+
 /**
  * \fn channel_srecv
  * \brief Send a message to a process and receive
@@ -96,7 +100,7 @@ int channel_recv(int ch, void** mess, size_t* size, u32 flags);
  * \param ch chandle (can be CHANNEL_FROM_ALL)
  * \param mess buffer message, cannot be NULL
  * \param size buffer size, message size on success
- * \param flags options for the IPC
+ * \param flags send/receive flags
  *
  * \return < 0 on error, chandle otherwise
  *
@@ -119,6 +123,7 @@ int channel_srecv(int ch, void* mess, size_t* size, u32 flags);
  *
  */
 int channel_listen(int ch, void** mess, size_t* size, mhandle* mh, u32 flags);
+
 /**
  * \fn channel_reply_close
  * \brief Reply to a client and close the mhandle
@@ -126,11 +131,13 @@ int channel_listen(int ch, void** mess, size_t* size, mhandle* mh, u32 flags);
  * \param mh mhandle, cannot be NULL
  * \param mess buffer message, can be NULL if the server doesn't want to reply
  * \param size buffer size, can be zero if the server doesn't want to reply
+ * \param flags send flags
  *
  * \return < 0 on error, 0 on success
  *
  */
-int channel_reply_close(mhandle* mh, const void* mess, size_t size);
+int channel_reply_close(mhandle* mh, const void* mess, size_t size, u32 flags);
+
 /**
  * \fn channel_send_event
  * \brief Send an event to a client
@@ -139,11 +146,14 @@ int channel_reply_close(mhandle* mh, const void* mess, size_t size);
  * \param pid process id
  * \param mess buffer message, cannot be NULL
  * \param size buffer size
+ * \param flags send flags
  *
  * \return < 0 on error, 0 on success
  *
  */
-int channel_send_event(int ch, pid_t pid, const void* mess, size_t size);
+int channel_send_event(int ch, pid_t pid, const void* mess, size_t size,
+    u32 flags);
+
 /**
  * \fn channel_change_private
  * \brief Change private data associated with a client

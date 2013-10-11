@@ -9,7 +9,7 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
-SUBDIRS	= lib/ loopd/ vesa/ prez/ vfsd/
+SUBDIRS	= lib/ loopd/ vfsd/
 
 -include $(MK)Makefile.subdirs
 

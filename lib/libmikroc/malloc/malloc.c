@@ -332,7 +332,7 @@ void* realloc(void* ptr, size_t size)
   if (size > MALLOC_MAX_SIZE)
     return NULL;
 
-  if (size <= PAGE_SIZE)
+  if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE)
   {
     if (size == GET_SIZE(meta))
       return ptr;

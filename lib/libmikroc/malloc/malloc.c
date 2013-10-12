@@ -325,6 +325,7 @@ void* realloc(void* ptr, size_t size)
     return NULL;
   }
 
+  void* to_free = ptr;
   size_t user_size = size;
   size = internal_size(size);
   pmeta meta = get_meta(ptr);
@@ -342,6 +343,7 @@ void* realloc(void* ptr, size_t size)
 
       MALLOC_LOCK;
       meta = fusion(meta, size);
+      to_free = meta->data.user;
       if (GET_SIZE(meta) == size)
       {
         SET_INUSE(meta);
@@ -365,9 +367,8 @@ void* realloc(void* ptr, size_t size)
   void* new_ptr = malloc(size);
   if (!new_ptr)
     return NULL;
-  pmeta mmeta = get_meta(ptr);
-  memcpy(new_ptr, ptr, MIN(size, GET_SIZE(mmeta) - META_SIZE));
-  free(ptr);
+  memcpy(new_ptr, ptr, MIN(size, GET_SIZE(meta) - META_SIZE));
+  free(to_free);
 
   return new_ptr;
 }

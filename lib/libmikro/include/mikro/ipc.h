@@ -11,6 +11,11 @@
 
 #include "types.h"
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+
 # define CHANNEL_ONE 0x0
 # define CHANNEL_SERVER 0x1
 
@@ -177,5 +182,9 @@ int channel_send_event(int ch, pid_t pid, const void* msg, size_t size,
  *
  */
 int channel_change_private(int ch, struct mhandle* mh, size_t dprivate);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 
 #endif /* !IPC_H_ */

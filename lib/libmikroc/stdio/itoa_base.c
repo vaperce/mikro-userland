@@ -47,6 +47,8 @@ size_t itoa_base(int n, char *s, int base)
   {
     *s = '-';
     s++;
+
+    return reverse_string(s, buff, cpt) + 1;
   }
 
   return reverse_string(s, buff, cpt);

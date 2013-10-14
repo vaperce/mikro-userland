@@ -6,14 +6,23 @@ case $HOST_SYSTEM in
   "darwin")
     OUT=libmalloc.dylib
     CFLAGDYN=-dynamiclib
+    ENV="export DYLD_FORCE_FLAT_NAMESPACE=1; "
+    ENV+="export DYLD_INSERT_LIBRARIES=`pwd`/${OUT}"
     ;;
   *)
     OUT=libmalloc.so
     CFLAGDYN=-shared
+    ENV="export LD_PRELOAD=`pwd`/${OUT}"
     ;;
 esac
 
 cat <<EOF > Makefile.rules
 OUT=${OUT}
 CFLAGDYN=${CFLAGDYN}
+EOF
+
+cat <<EOF > env.sh
+#!/bin/sh
+
+${ENV}
 EOF

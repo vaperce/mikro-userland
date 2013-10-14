@@ -1,23 +1,23 @@
 # Makefile
 # NOTE: this makefile is NOT included in the mikro build-system.
-# It is just designed for testing malloc with linux
+# It is just designed for testing malloc under linux or BSD
 
 CC=clang
-CFLAGS=-Wall -Werror -Wextra -DTHREAD_SAFE -DDEBUG
-
+CPPFLAGS=-MMD -DTHREAD_SAFE -DDEBUG
+CFLAGS=-Wall -Werror -Wextra -fPIC
+LOADLIBES=-lpthread
+OUT=libmalloc.so
 SRC = malloc.c
 OBJS = ${SRC:.c=.o}
+DEPS = ${SRC:.c=.d}
 
-all: libmalloc.so
+all: ${OUT}
 
 %.so: ${OBJS}
-	${CC} ${CFLAGS} -shared -o $@ $<
-
-%.o: %.c
-	${CC} ${CFLAGS} -MMD -fPIC -c -o $@ $<
+	${CC} -shared -o $@ $< ${LOADLIBES}
 
 clean:
-	rm -f *.d *.o *.so
+	${RM} ${DEPS} ${OBJS} ${OUT}
 
 -include $(DEPS)
 

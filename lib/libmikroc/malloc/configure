@@ -1,0 +1,19 @@
+#!/bin/sh
+
+HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+
+case $HOST_SYSTEM in
+  "darwin")
+    OUT=libmalloc.dylib
+    CFLAGDYN=-dynamiclib
+    ;;
+  *)
+    OUT=libmalloc.so
+    CFLAGDYN=-shared
+    ;;
+esac
+
+cat <<EOF > Makefile.rules
+OUT=${OUT}
+CFLAGDYN=${CFLAGDYN}
+EOF

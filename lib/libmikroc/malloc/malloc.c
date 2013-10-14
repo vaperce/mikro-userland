@@ -9,6 +9,10 @@
 #include <sys/mman.h> // For mmap and munmap
 #include <string.h> // For memcpy and memset
 
+#ifdef __APPLE__
+# define MAP_ANONYMOUS MAP_ANON
+#endif
+
 #ifdef DEBUG
 # ifdef __MIKRO__
 #  include <mikro/mikro.h>

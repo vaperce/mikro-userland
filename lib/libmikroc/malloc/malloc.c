@@ -19,9 +19,15 @@
 
 #ifdef THREAD_SAFE
 # include <pthread.h>
+#  ifdef __FreeBSD__
+pthread_spinlock_t malloc_spin;
+#   define MALLOC_LOCK pthread_spin_lock(&malloc_spin);
+#   define MALLOC_UNLOCK pthread_spin_unlock(&malloc_spin);
+#  else /* !FreeBSD */
 pthread_mutex_t malloc_mutex = PTHREAD_MUTEX_INITIALIZER;
-# define MALLOC_LOCK pthread_mutex_lock(&malloc_mutex);
-# define MALLOC_UNLOCK pthread_mutex_unlock(&malloc_mutex);
+#   define MALLOC_LOCK pthread_mutex_lock(&malloc_mutex);
+#   define MALLOC_UNLOCK pthread_mutex_unlock(&malloc_mutex);
+# endif
 #else
 # define MALLOC_LOCK
 # define MALLOC_UNLOCK

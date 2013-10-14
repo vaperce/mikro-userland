@@ -80,6 +80,23 @@ pmeta list_heads[PAGE_SHIFT - 1];
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
+#ifdef DEBUG
+# define PRINT_STR(STR) malloc_print(STR)
+# else
+# define PRINT_STR(STR)
+#endif
+
+#ifdef DEBUG
+static void malloc_print(const char* s)
+{
+# ifdef __MIKRO__
+  mikro_debug((char*)s);
+# else /* __MIKRO__ */
+  write(STDOUT_FILENO, s, strlen(s));
+# endif
+}
+#endif
+
 __attribute__((noreturn)) static void malloc_abort(const char* s)
 {
 #ifdef DEBUG
@@ -307,6 +324,7 @@ void free(void* ptr)
 
 void* malloc(size_t size)
 {
+  PRINT_STR("malloc - ");
   if (!size)
     return NULL;
 

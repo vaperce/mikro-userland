@@ -16,7 +16,7 @@ DEPS = ${SRC:.c=.d}
 all: ${OUT}
 
 ${OUT}: ${OBJS}
-	${CC} ${CFLAGDYN} -o $@ $< ${LOADLIBES}
+	${CC} ${CFLAGDYN} -o $@ $^ ${LOADLIBES}
 
 clean:
 	${RM} ${DEPS} ${OBJS} ${OUT} Makefile.rules

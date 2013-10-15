@@ -330,6 +330,9 @@ void* realloc(void* ptr, size_t size)
   if (size > MALLOC_MAX_SIZE)
     return NULL;
 
+  DPRINT("realloc\t: ptr = %x, size = %u, ", ptr, user_size);
+  DPRINT("internal_prev_size = %u, new_internal_size = %u, ", GET_SIZE(meta), size);
+
   if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE)
   {
     if (size == GET_SIZE(meta))
@@ -347,6 +350,7 @@ void* realloc(void* ptr, size_t size)
         MALLOC_UNLOCK;
         if (ptr != meta->data.user)
           memcpy(meta->data.user, ptr, previous_size);
+        DPRINT("Fusion sucess => return addr %x\n", meta->data.user);
         return meta->data.user;
       }
       MALLOC_UNLOCK;
@@ -356,10 +360,12 @@ void* realloc(void* ptr, size_t size)
       MALLOC_LOCK;
       meta = split(meta, size);
       MALLOC_UNLOCK;
+      DPRINT("Split sucess => return addr %x\n", meta->data.user);
       return meta->data.user;
     }
   }
 
+  DPRINT("Fallback => malloc/free\n");
   size = user_size;
   void* new_ptr = malloc(size);
   if (!new_ptr)

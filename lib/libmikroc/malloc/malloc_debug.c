@@ -17,6 +17,21 @@
 
 #include "malloc_debug.h"
 
+void malloc_print_n(const char* s, size_t n)
+{
+# ifdef __MIKRO__
+  // FIXME : will not behave correctly, we must cut the string
+  mikro_debug((char*)s);
+# else /* __MIKRO__ */
+  write(STDOUT_FILENO, s, n);
+# endif
+}
+
+void malloc_print(const char* s)
+{
+  malloc_print_n(s, strlen(s));
+}
+
 __attribute__((noreturn)) void malloc_abort(const char* s)
 {
   malloc_print(s);
@@ -27,14 +42,7 @@ __attribute__((noreturn)) void malloc_abort(const char* s)
   _exit(1);
 #endif
 }
-void malloc_print(const char* s)
-{
-# ifdef __MIKRO__
-  mikro_debug((char*)s);
-# else /* __MIKRO__ */
-  write(STDOUT_FILENO, s, strlen(s));
-# endif
-}
+
 static char ref[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 
 static size_t reverse_string(char* dst, const char* src, int cpt)
@@ -73,4 +81,53 @@ void malloc_print_nb(size_t n, int base)
   if (base == 16)
     malloc_print("0x");
   malloc_print(buff);
+}
+
+static int apply_format(const char format, va_list* args)
+{
+  if (format == 'x')
+  {
+    int x = va_arg(*args, int);
+    malloc_print_nb(x, 16);
+  }
+  else if (format == 'u')
+  {
+    int d = va_arg(*args, int);
+    malloc_print_nb(d, 10);
+  }
+  else if (format == 's')
+  {
+    char* s = va_arg(*args, char*);
+    if (s)
+      malloc_print(s);
+    else
+      malloc_print("(null)");
+  }
+  
+  return 0;
+}
+
+int malloc_printf(const char* format, ...)
+{
+  int     res = 0;
+  va_list args;
+  int     prev = 0;
+
+  va_start(args, format);
+
+  for (int i = 0; format[i]; i++)
+  {
+    if (format[i] == '%')
+    {
+      malloc_print_n(format + prev, i - prev);
+      i++;
+      apply_format(format[i], &args);
+      prev = i + 1;
+    }
+  }
+  malloc_print(format + prev);
+
+  va_end(args);
+
+  return res;
 }

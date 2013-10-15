@@ -264,10 +264,10 @@ static void* buddy_malloc(size_t size)
 
 void free(void* ptr)
 {
-  PRINT_STR("free\t: ptr = ");
-  PRINT_HEX((size_t)ptr);
   if (ptr == NULL)
     return;
+
+  DPRINT("free\t: ptr = %x", ptr);
 
   pmeta meta = get_meta(ptr);
   MALLOC_LOCK;
@@ -276,30 +276,27 @@ void free(void* ptr)
   {
     MALLOC_UNLOCK;
     if (munmap(meta, GET_SIZE(meta)) != 0)
-    {
       malloc_abort("[FREE] MUNMAP ERROR\n");
-    }
-    PRINT_STR(" ==> munmap\n");
+
+    DPRINT(" ==> munmap\n");
     return;
   }
 
   add_to_free_list(meta);
   MALLOC_UNLOCK;
-  PRINT_STR(" ==> recycle\n");
+  DPRINT(" ==> recycle\n");
 }
 
 void* malloc(size_t size)
 {
-  PRINT_STR("malloc\t: size = ");
-  PRINT_DEC(size);
-
   if (!size)
     return NULL;
 
+  DPRINT("malloc\t: size = %u, ", size);
+
   void* ptr = NULL;
   size = internal_size(size);
-  PRINT_STR(", internal size = ");
-  PRINT_DEC(size);
+  DPRINT("internal size = %u ", size);
 
   if (size > MALLOC_MAX_SIZE)
     return NULL;
@@ -311,19 +308,12 @@ void* malloc(size_t size)
 
   ptr = buddy_malloc(size);
 end:
-  PRINT_STR(" ==> return addr ");
-  PRINT_HEX((size_t)ptr);
-  PRINT_STR("\n");
+  DPRINT("==> return addr %x\n", (size_t)ptr);
   return ptr;
 }
 
 void* realloc(void* ptr, size_t size)
 {
-  PRINT_STR("realloc\t: ptr = ");
-  PRINT_HEX((size_t)ptr);
-  PRINT_STR(", size = ");
-  PRINT_DEC(size);
-
   if (!ptr)
     return malloc(size);
   if (!size)

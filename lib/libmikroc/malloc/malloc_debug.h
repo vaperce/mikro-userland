@@ -13,14 +13,11 @@
 
 void malloc_print(const char* s);
 void malloc_print_nb(size_t n, int base);
+int malloc_printf(const char* format, ...);
 
-# define PRINT_STR(STR) malloc_print(STR)
-# define PRINT_DEC(A) malloc_print_nb(A, 10)
-# define PRINT_HEX(A) malloc_print_nb(A, 16)
+# define DPRINT(FMT, args...) malloc_printf(FMT, ##args)
 # else
-# define PRINT_STR(STR)
-# define PRINT_DEC(A)
-# define PRINT_HEX(A)
+# define DPRINT(FMT, ...)
 #endif
 
 __attribute__((noreturn)) void malloc_abort(const char* s);

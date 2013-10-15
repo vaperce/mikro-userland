@@ -9,16 +9,10 @@
 #include <sys/mman.h> // For mmap and munmap
 #include <string.h> // For memcpy and memset
 
+#include "malloc_debug.h"
+
 #ifdef __APPLE__
 # define MAP_ANONYMOUS MAP_ANON
-#endif
-
-#ifdef DEBUG
-# ifdef __MIKRO__
-#  include <mikro/mikro.h>
-# else /* __MIKRO__ */
-#  include <unistd.h>
-# endif
 #endif
 
 #ifdef THREAD_SAFE
@@ -79,82 +73,6 @@ pmeta list_heads[PAGE_SHIFT - 1];
 #define SET_SIZE(P, NSIZE) (P->size = IS_FREE(P) | (NSIZE))
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
-
-#ifdef DEBUG
-# define PRINT_STR(STR) malloc_print(STR)
-# define PRINT_DEC(A) malloc_print_nb(A, 10)
-# define PRINT_HEX(A) malloc_print_nb(A, 16)
-# else
-# define PRINT_STR(STR)
-# define PRINT_DEC(A)
-# define PRINT_HEX(A)
-#endif
-
-#ifdef DEBUG
-static void malloc_print(const char* s)
-{
-# ifdef __MIKRO__
-  mikro_debug((char*)s);
-# else /* __MIKRO__ */
-  write(STDOUT_FILENO, s, strlen(s));
-# endif
-}
-static char ref[] = "0123456789abcdefghijklmnopqrstuvwxyz";
-
-static size_t reverse_string(char* dst, const char* src, int cpt)
-{
-  int i = 0;
-
-  for (cpt--; cpt >= 0; cpt--, i++)
-    dst[i] = src[cpt];
-
-  dst[i] = 0;
-
-  return i;
-}
-
-static size_t uitoa_base(size_t n, char *s, int base)
-{
-  unsigned int cpt = 0;
-  char buff[65];
-
-  if (n == 0)
-    buff[cpt++] = '0';
-
-  while (n > 0)
-  {
-    buff[cpt++] = ref[n % base];
-    n /= base;
-  }
-
-  return reverse_string(s, buff, cpt);
-}
-
-static void malloc_print_nb(size_t n, int base)
-{
-  char buff[65];
-  uitoa_base(n, buff, base);
-  if (base == 16)
-    malloc_print("0x");
-  malloc_print(buff);
-}
-
-#endif
-
-__attribute__((noreturn)) static void malloc_abort(const char* s)
-{
-#ifdef DEBUG
-# ifdef __MIKRO__
-  mikro_debug((char*)s);
-# else /* __MIKRO__ */
-  write(STDOUT_FILENO, s, strlen(s));
-# endif
-#else
-  (void)s;
-#endif
-  while (1)
-    ;
-}
 
 __attribute__((const)) static size_t order(size_t l)
 {

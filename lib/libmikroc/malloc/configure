@@ -2,7 +2,7 @@
 
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 
-SRC=malloc.c
+SRC="malloc.c malloc_debug.c"
 
 case $HOST_SYSTEM in
   "darwin")

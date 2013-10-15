@@ -2,6 +2,39 @@
 
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 
+CFLAGS_EXTRA=-g
+CPPFLAGS_EXTRA=-DDEBUG
+
+usage()
+{
+  echo "Configure options:"
+  echo " --help : print an help message"
+  echo " --release : add release flags to the build"
+}
+
+# Retrieve arguments
+for i
+do
+  case $i in
+    "--help")
+      usage
+      exit 0
+      ;;
+    "--release")
+      CFLAGS_EXTRA="-O2"
+      CPPFLAGS_EXTRA=""
+      ;;
+     *)
+      echo "Unknown option -> $i"
+      echo ""
+      usage
+      exit 1
+      ;;
+  esac
+done
+
+CPPFLAGS="-MMD -DTHREAD_SAFE ${CPPFLAGS_EXTRA}"
+CFLAGS="-Wall -Werror -Wextra -fPIC ${CFLAGS_EXTRA}"
 SRC="malloc.c malloc_debug.c"
 
 case $HOST_SYSTEM in
@@ -20,6 +53,8 @@ case $HOST_SYSTEM in
 esac
 
 cat <<EOF > Makefile.rules
+CPPFLAGS= ${CPPFLAGS}
+CFLAGS = ${CFLAGS}
 SRC=${SRC}
 OUT=${OUT}
 CFLAGDYN=${CFLAGDYN}

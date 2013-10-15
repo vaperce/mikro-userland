@@ -6,8 +6,6 @@
 -include Makefile.rules
 
 CC=clang
-CPPFLAGS=-MMD -DTHREAD_SAFE -DDEBUG
-CFLAGS=-Wall -Werror -Wextra -fPIC
 LOADLIBES=-lpthread
 OBJS = ${SRC:.c=.o}
 DEPS = ${SRC:.c=.d}

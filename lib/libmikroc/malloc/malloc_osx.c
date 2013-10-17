@@ -8,10 +8,7 @@
 
 #include <stddef.h>
 
-void free(void*);
-void* malloc(size_t size);
-void* realloc(void* ptr, size_t size);
-void* calloc(size_t nmenb, size_t size);
+#include "malloc.h"
 
 typedef void* malloc_zone_t;
 typedef size_t vm_size_t;

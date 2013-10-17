@@ -64,6 +64,7 @@ typedef struct malloc_meta meta;
 meta* list_heads[PAGE_SHIFT - 1];
 
 #define META_SIZE (sizeof (size_t))
+#define ALIGNED_META_MAGIC 0x3
 
 #define MAX_SHIFT_BIT ((size_t)1 << ((sizeof (size_t) * 8) - 1))
 #define SET_INUSE(P) (P->size &= ~MAX_SHIFT_BIT)
@@ -71,6 +72,8 @@ meta* list_heads[PAGE_SHIFT - 1];
 #define IS_FREE(P) (P->size & MAX_SHIFT_BIT)
 #define GET_SIZE(P) (P->size & ~MAX_SHIFT_BIT)
 #define SET_SIZE(P, NSIZE) (P->size = IS_FREE(P) | (NSIZE))
+#define IS_ALIGNED(P) (ALIGNED_META_MAGIC == (GET_SIZE(P) & ALIGNED_META_MAGIC))
+#define GET_OFFSET_FROM_ALIGNED(P) (GET_SIZE(P) >> 16)
 
 #define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
@@ -166,6 +169,12 @@ static meta* get_meta(void* ptr)
 {
   char* cptr = ptr;
   return (meta*)(cptr - META_SIZE);
+}
+
+static meta* get_meta_from_aligned(meta* ptr)
+{
+  char* cptr = (char*)ptr;
+  return (meta*)(cptr - GET_OFFSET_FROM_ALIGNED(ptr));
 }
 
 static meta* split(meta* b, size_t s)
@@ -270,6 +279,9 @@ void free(void* ptr)
   DPRINT("free\t: ptr = %x", ptr);
 
   meta* meta = get_meta(ptr);
+  if (IS_ALIGNED(meta))
+    meta = get_meta_from_aligned(meta);
+
   MALLOC_LOCK;
   meta = fusion(meta, PAGE_SIZE);
   if (GET_SIZE(meta) >= PAGE_SIZE)
@@ -389,4 +401,28 @@ void* calloc(size_t nmenb, size_t size)
     return NULL;
   memset(ptr, 0, mem_size);
   return ptr;
+}
+
+int posix_memalign(void** ptr, size_t alignment, size_t size)
+{
+  DPRINT("posix_memalign\t: ptr = %x, align = %u, size = %u\n", ptr, alignment, size);
+
+  if (alignment > PAGE_SIZE)
+    return -1;
+  if (alignment <= sizeof (size_t))
+  {
+    *ptr = malloc(size);
+    return 0;
+  }
+
+  char* ret = malloc(size + alignment);
+  char* aligned;
+  if (!ret)
+    return -1;
+  aligned = ret - META_SIZE + alignment;
+  meta* aligned_meta = create_meta(aligned - META_SIZE, ((aligned - ret) << 16) | ALIGNED_META_MAGIC);
+
+  *ptr = aligned_meta->data.user;
+  DPRINT("==> return addr %x\n", aligned_meta->data.user);
+  return 0;
 }

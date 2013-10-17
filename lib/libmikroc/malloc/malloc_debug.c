@@ -21,6 +21,7 @@ void malloc_print_n(const char* s, size_t n)
 {
 # ifdef __MIKRO__
   // FIXME : will not behave correctly, we must cut the string
+  (void)n;
   mikro_debug((char*)s);
 # else /* __MIKRO__ */
   write(STDOUT_FILENO, s, n);

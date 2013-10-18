@@ -388,6 +388,15 @@ void* realloc(void* ptr, size_t size)
   return new_ptr;
 }
 
+void* reallocf(void* ptr, size_t size)
+{
+  void* ret = realloc(ptr, size);
+
+  if (!ret)
+    free(ptr);
+  return ret;
+}
+
 void* calloc(size_t nmenb, size_t size)
 {
   size_t mem_size = nmenb * size;

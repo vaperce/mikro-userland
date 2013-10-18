@@ -12,6 +12,7 @@
 void* malloc(size_t size);
 void free(void*);
 void* realloc(void* ptr, size_t size);
+void* reallocf(void* ptr, size_t size);
 void* calloc(size_t nmenb, size_t size);
 int posix_memalign(void** ptr, size_t alignment, size_t size);
 void* memalign(size_t alignment, size_t size);

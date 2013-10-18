@@ -9,6 +9,8 @@
 #ifndef MALLOC_H_
 # define MALLOC_H_
 
+# include <stddef.h>
+
 void* malloc(size_t size);
 void free(void*);
 void* realloc(void* ptr, size_t size);

@@ -16,7 +16,10 @@ ${OUT}: ${OBJS}
 	${CC} ${CFLAGDYN} -o $@ $^ ${LOADLIBES}
 
 clean:
-	${RM} ${DEPS} ${OBJS} ${OUT} Makefile.rules
+	${RM} ${DEPS} ${OBJS} ${OUT}
+
+distclean: clean
+	${RM} Makefile.rules env.sh
 
 -include $(DEPS)
 

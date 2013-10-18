@@ -455,3 +455,29 @@ int posix_memalign(void** ptr, size_t alignment, size_t size)
   DPRINT("==> return addr %x\n", aligned_meta->data.user);
   return 0;
 }
+
+void* memalign(size_t alignment, size_t size)
+{
+  void* res;
+  int ret = posix_memalign(&res, alignment, size);
+  if (ret != 0)
+    return NULL;
+  return res;
+}
+
+void* aligned_alloc(size_t alignment, size_t size)
+{
+  if (size % alignment != 0)
+    return NULL;
+  return memalign(alignment, size);
+}
+
+void* valloc(size_t size)
+{
+  return memalign(PAGE_SIZE, size);
+}
+
+void* pvalloc(size_t size)
+{
+  return memalign(PAGE_SIZE, size_to_page_number(size) * PAGE_SIZE);
+}

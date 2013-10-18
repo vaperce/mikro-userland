@@ -345,7 +345,7 @@ void* realloc(void* ptr, size_t size)
   DPRINT("realloc\t: ptr = %x, size = %u, ", ptr, user_size);
   DPRINT("internal_prev_size = %u, new_internal_size = %u, ", GET_SIZE(meta), size);
 
-  if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE)
+  if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE && !IS_ALIGNED(meta))
   {
     if (size == GET_SIZE(meta))
       return ptr;
@@ -403,6 +403,23 @@ void* calloc(size_t nmenb, size_t size)
   return ptr;
 }
 
+static int large_memalign(void** ptr, size_t alignment, size_t size)
+{
+  size_t pages = size_to_page_number(size) * PAGE_SIZE + alignment;
+  char* res;
+
+  res = large_malloc(pages);
+  DPRINT(" %u pages at addr %x, ", pages, res);
+  size_t shift = alignment - ((size_t)(res - META_SIZE) % alignment) - META_SIZE;
+  char* aligned = res - META_SIZE + shift;
+  DPRINT("shift %u, ", shift);
+  meta* aligned_meta = create_meta(aligned,  ((aligned - res) << 16) | ALIGNED_META_MAGIC);
+
+  DPRINT("==> return addr %x\n", aligned_meta->data.user);
+  *ptr = aligned_meta->data.user;
+  return 0;
+}
+
 int posix_memalign(void** ptr, size_t alignment, size_t size)
 {
   DPRINT("posix_memalign\t: ptr = %x, align = %u, size = %u\n", ptr, alignment, size);
@@ -420,7 +437,7 @@ int posix_memalign(void** ptr, size_t alignment, size_t size)
   }
 
   if (alignment > PAGE_SIZE)
-    return -1;
+    return large_memalign(ptr, alignment, size);
   if (alignment <= sizeof (size_t))
   {
     *ptr = malloc(size);

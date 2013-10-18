@@ -407,6 +407,18 @@ int posix_memalign(void** ptr, size_t alignment, size_t size)
 {
   DPRINT("posix_memalign\t: ptr = %x, align = %u, size = %u\n", ptr, alignment, size);
 
+  if (!size)
+  {
+    *ptr = NULL;
+    return 0;
+  }
+
+  if ((alignment != (1 << round_up_binary(alignment)))
+      || (alignment % sizeof(size_t) != 0))
+  {
+    return -1;
+  }
+
   if (alignment > PAGE_SIZE)
     return -1;
   if (alignment <= sizeof (size_t))

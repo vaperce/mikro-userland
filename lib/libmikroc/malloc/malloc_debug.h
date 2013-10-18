@@ -13,7 +13,7 @@
 
 void malloc_print(const char* s);
 void malloc_print_nb(size_t n, int base);
-int malloc_printf(const char* format, ...);
+void malloc_printf(const char* format, ...);
 
 # define DPRINT(FMT, args...) malloc_printf(FMT, ##args)
 # else

@@ -13,18 +13,6 @@
 typedef void* malloc_zone_t;
 typedef size_t vm_size_t;
 
-void* reallocf(void* ptr, size_t size)
-{
-  (void)ptr;
-  (void)size;
-  return realloc(ptr, size);
-}
-
-void* valloc(size_t size)
-{
-  return malloc(size);
-}
-
 void *malloc_zone_malloc(malloc_zone_t *zone, size_t size)
 {
   (void)zone;
@@ -69,7 +57,7 @@ void* malloc_zone_calloc(malloc_zone_t *zone, size_t num_items, size_t size)
 void* malloc_zone_valloc(malloc_zone_t *zone, size_t size)
 {
   (void)zone;
-  return malloc(size);
+  return valloc(size);
 }
 
 void* malloc_zone_realloc(malloc_zone_t *zone, void *ptr, size_t size)
@@ -81,6 +69,5 @@ void* malloc_zone_realloc(malloc_zone_t *zone, void *ptr, size_t size)
 void* malloc_zone_memalign(malloc_zone_t *zone, size_t alignment, size_t size)
 {
   (void)zone;
-  (void)alignment;
-  return malloc(size);
+  return memalign(alignment, size);
 }

@@ -345,11 +345,12 @@ void* realloc(void* ptr, size_t size)
   DPRINT("realloc\t: ptr = %x, size = %u, ", ptr, user_size);
   DPRINT("internal_prev_size = %u, new_internal_size = %u, ", GET_SIZE(meta), size);
 
+  if (size == GET_SIZE(meta))
+    return ptr;
+
   if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE && !IS_ALIGNED(meta))
   {
-    if (size == GET_SIZE(meta))
-      return ptr;
-    else if (size > GET_SIZE(meta))
+    if (size > GET_SIZE(meta))
     {
       size_t previous_size = GET_SIZE(meta) - META_SIZE;
 

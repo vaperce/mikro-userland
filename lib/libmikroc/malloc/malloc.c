@@ -165,9 +165,9 @@ static meta* find_buddy(meta* s)
   return (meta*)(addr);
 }
 
-static meta* get_meta(void* ptr)
+static meta* get_meta(const void* ptr)
 {
-  char* cptr = ptr;
+  const char* cptr = ptr;
   return (meta*)(cptr - META_SIZE);
 }
 
@@ -490,4 +490,18 @@ void* valloc(size_t size)
 void* pvalloc(size_t size)
 {
   return memalign(PAGE_SIZE, size_to_page_number(size) * PAGE_SIZE);
+}
+
+size_t malloc_size(const void* ptr)
+{
+  meta* meta = get_meta(ptr);
+  if (IS_ALIGNED(meta))
+    meta = get_meta_from_aligned(meta);
+
+  return GET_SIZE(meta);
+}
+
+size_t malloc_good_size(size_t size)
+{
+  return internal_size(size) - META_SIZE;
 }

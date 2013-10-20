@@ -6,93 +6,101 @@
  *
  */
 
+#include <string.h>
+
 #include "malloc.h"
 #include "malloc_debug.h"
 #include "malloc_osx.h"
 
-malloc_zone_t default_zone =
-{
-  .reserved1 = 0,
-  .reserved2 = 0,
-  .size = 0,
-  .malloc = 0,
-  .calloc = 0,
-  .valloc = 0,
-  .free = 0,
-  .realloc = 0,
-  .destroy = 0,
-  .zone_name = 0,
-  .batch_malloc = 0,
-  .batch_free = 0,
-  .introspect = 0,
-  .version = 0,
-  .memalign = 0,
-  .free_definite_size = 0,
-  .pressure_relief = 0,
-};
+static malloc_zone_t mk_malloc_zone;
+static malloc_introspection_t mk_malloc_introspection;
 
-void *malloc_zone_malloc(malloc_zone_t *zone, size_t size)
+__attribute__((constructor)) void mk_zone_init()
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  // Inspired from Google's gperftools trick
+  memset(&mk_malloc_introspection, 0, sizeof(mk_malloc_introspection));
+  memset(&mk_malloc_zone, 0, sizeof(malloc_zone_t));
+
+  // FIXME
+  mk_malloc_introspection.enumerator = 0;
+  mk_malloc_introspection.good_size = 0;
+  mk_malloc_introspection.check = 0;
+  mk_malloc_introspection.print = 0;
+  mk_malloc_introspection.log = 0;
+  mk_malloc_introspection.force_lock = 0;
+  mk_malloc_introspection.force_unlock = 0;
+
+  mk_malloc_zone.version = 6;
+  mk_malloc_zone.zone_name = "mk_malloc";
+  mk_malloc_zone.size = &mk_zone_size;
+  mk_malloc_zone.malloc = &mk_zone_malloc;
+  mk_malloc_zone.calloc = &mk_zone_calloc;
+  mk_malloc_zone.valloc = &mk_zone_valloc;
+  mk_malloc_zone.free = &mk_zone_free;
+  mk_malloc_zone.realloc = &mk_zone_realloc;
+  mk_malloc_zone.destroy = &mk_zone_destroy;
+  mk_malloc_zone.batch_malloc = NULL;
+  mk_malloc_zone.batch_free = NULL;
+  mk_malloc_zone.introspect = &mk_malloc_introspection;
+
+  mk_malloc_zone.free_definite_size = NULL;
+  mk_malloc_zone.memalign = &mk_zone_memalign;
+  // FIXME
+  mk_malloc_introspection.zone_locked = 0;
+
+  if (malloc_default_purgeable_zone)
+    malloc_default_purgeable_zone();
+
+  // Do the magic: swap default zone and custom zone
+  malloc_zone_register(&mk_malloc_zone);
+  malloc_zone_t *default_zone = malloc_default_zone();
+  malloc_zone_unregister(default_zone);
+  malloc_zone_register(default_zone);
+}
+
+size_t mk_zone_size(malloc_zone_t *zone, const void* ptr)
+{
+  (void)zone;
+  return malloc_size(ptr);
+}
+
+void *mk_zone_malloc(malloc_zone_t *zone, size_t size)
+{
+  (void)zone;
   return malloc(size);
 }
 
-void malloc_zone_free(malloc_zone_t *zone, void* ptr)
+void mk_zone_free(malloc_zone_t *zone, void* ptr)
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  (void)zone;
   free(ptr);
 }
 
-malloc_zone_t* malloc_create_zone(vm_size_t start_size, unsigned flags)
+void mk_zone_destroy(malloc_zone_t *zone)
 {
-  (void)start_size;
-  (void)flags;
-  return &default_zone;
+  (void)zone;
 }
 
-void malloc_destroy_zone(malloc_zone_t *zone)
+void* mk_zone_calloc(malloc_zone_t *zone, size_t num_items, size_t size)
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
-}
-
-malloc_zone_t* malloc_default_zone(void)
-{
-  return &default_zone;
-}
-
-malloc_zone_t* malloc_zone_from_ptr(const void *ptr)
-{
-  (void)ptr;
-  return &default_zone;
-}
-
-void* malloc_zone_calloc(malloc_zone_t *zone, size_t num_items, size_t size)
-{
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  (void)zone;
   return calloc(num_items, size);
 }
 
-void* malloc_zone_valloc(malloc_zone_t *zone, size_t size)
+void* mk_zone_valloc(malloc_zone_t *zone, size_t size)
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  (void)zone;
   return valloc(size);
 }
 
-void* malloc_zone_realloc(malloc_zone_t *zone, void *ptr, size_t size)
+void* mk_zone_realloc(malloc_zone_t *zone, void *ptr, size_t size)
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  (void)zone;
   return realloc(ptr, size);
 }
 
-void* malloc_zone_memalign(malloc_zone_t *zone, size_t alignment, size_t size)
+void* mk_zone_memalign(malloc_zone_t *zone, size_t alignment, size_t size)
 {
-  if (zone != &default_zone)
-    malloc_abort("Unknown zone, abort...\n");
+  (void)zone;
   return memalign(alignment, size);
 }

@@ -11,6 +11,19 @@
 
 # include <stddef.h>
 
+# ifdef USE_PREFIX
+# define malloc mk_malloc
+# define free mk_free
+# define realloc mk_realloc
+# define reallocf mk_reallocf
+# define calloc mk_calloc
+# define posix_memalign mk_posix_memalign
+# define memalign mk_memalign
+# define aligned_alloc mk_aligned_alloc
+# define valloc mk_valloc
+# define pvalloc mk_pvalloc
+# endif
+
 void* malloc(size_t size);
 void free(void*);
 void* realloc(void* ptr, size_t size);

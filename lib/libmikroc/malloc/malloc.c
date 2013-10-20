@@ -10,6 +10,7 @@
 #include <string.h> // For memcpy and memset
 
 #include "malloc_debug.h"
+#include "malloc.h"
 
 #ifdef __APPLE__
 # define MAP_ANONYMOUS MAP_ANON

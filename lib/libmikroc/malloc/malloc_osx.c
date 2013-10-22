@@ -23,14 +23,13 @@ __attribute__((constructor)) void mk_zone_init()
   memset(&mk_malloc_introspection, 0, sizeof(mk_malloc_introspection));
   memset(&mk_malloc_zone, 0, sizeof(malloc_zone_t));
 
-  // FIXME
-  mk_malloc_introspection.enumerator = 0;
-  mk_malloc_introspection.good_size = mk_zone_good_size;
-  mk_malloc_introspection.check = 0;
-  mk_malloc_introspection.print = 0;
-  mk_malloc_introspection.log = 0;
-  mk_malloc_introspection.force_lock = mk_zone_force_lock;
-  mk_malloc_introspection.force_unlock = mk_zone_force_unlock;
+  mk_malloc_introspection.enumerator = &mk_zone_enumerator;
+  mk_malloc_introspection.good_size = &mk_zone_good_size;
+  mk_malloc_introspection.check = &mk_zone_check;
+  mk_malloc_introspection.print = &mk_zone_print;
+  mk_malloc_introspection.log = &mk_zone_log;
+  mk_malloc_introspection.force_lock = &mk_zone_force_lock;
+  mk_malloc_introspection.force_unlock = &mk_zone_force_unlock;
 
   mk_malloc_zone.version = 6;
   mk_malloc_zone.zone_name = "mk_malloc";
@@ -47,7 +46,7 @@ __attribute__((constructor)) void mk_zone_init()
 
   mk_malloc_zone.free_definite_size = &mk_zone_free_definite_size;
   mk_malloc_zone.memalign = &mk_zone_memalign;
-  mk_malloc_introspection.zone_locked = mk_zone_locked;
+  mk_malloc_introspection.zone_locked = &mk_zone_locked;
 
   if (malloc_default_purgeable_zone)
     malloc_default_purgeable_zone();
@@ -57,6 +56,44 @@ __attribute__((constructor)) void mk_zone_init()
   malloc_zone_t *default_zone = malloc_default_zone();
   malloc_zone_unregister(default_zone);
   malloc_zone_register(default_zone);
+}
+
+kern_return_t mk_zone_enumerator(task_t task, void *p, unsigned type_mask,
+                                 vm_address_t zone_address,
+                                 memory_reader_t reader,
+                                 vm_range_recorder_t recorder)
+{
+  (void)task;
+  (void)p;
+  (void)type_mask;
+  (void)zone_address;
+  (void)reader;
+  (void)recorder;
+  return KERN_FAILURE;
+}
+
+boolean_t mk_zone_check(malloc_zone_t *zone)
+{
+  (void)zone;
+  return 1;
+}
+
+void mk_zone_print(malloc_zone_t *zone, boolean_t verbose)
+{
+  (void)zone;
+  (void)verbose;
+}
+
+void mk_zone_log(malloc_zone_t *zone, void *address)
+{
+  (void)zone;
+  (void)address;
+}
+
+void mk_zone_statistics(malloc_zone_t *zone, malloc_statistics_t *stats)
+{
+  (void)zone;
+  (void)stats;
 }
 
 void mk_zone_force_lock(malloc_zone_t* z)

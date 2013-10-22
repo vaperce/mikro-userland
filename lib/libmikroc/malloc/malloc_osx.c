@@ -25,7 +25,7 @@ __attribute__((constructor)) void mk_zone_init()
 
   // FIXME
   mk_malloc_introspection.enumerator = 0;
-  mk_malloc_introspection.good_size = 0;
+  mk_malloc_introspection.good_size = mk_zone_good_size;
   mk_malloc_introspection.check = 0;
   mk_malloc_introspection.print = 0;
   mk_malloc_introspection.log = 0;
@@ -77,6 +77,12 @@ boolean_t mk_zone_locked(malloc_zone_t* z)
 {
   (void)z;
   return is_locked;
+}
+
+size_t mk_zone_good_size(malloc_zone_t* zone, size_t size)
+{
+  (void)zone;
+  return malloc_good_size(size);
 }
 
 size_t mk_zone_size(malloc_zone_t *zone, const void* ptr)

@@ -19,5 +19,8 @@ void* mk_zone_valloc(malloc_zone_t *zone, size_t size);
 void* mk_zone_realloc(malloc_zone_t *zone, void *ptr, size_t size);
 void* mk_zone_memalign(malloc_zone_t *zone, size_t alignment, size_t size);
 size_t mk_zone_size(malloc_zone_t *zone, const void* ptr);
+void mk_zone_force_lock(malloc_zone_t* z);
+void mk_zone_force_unlock(malloc_zone_t* z);
+boolean_t mk_zone_locked(malloc_zone_t* z);
 
 #endif /* !MALLOC_OSX_H_ */

@@ -9,11 +9,13 @@
 #include <string.h>
 
 #include "malloc.h"
+#include "malloc_internal.h"
 #include "malloc_debug.h"
 #include "malloc_osx.h"
 
 static malloc_zone_t mk_malloc_zone;
 static malloc_introspection_t mk_malloc_introspection;
+static char is_locked = 0;
 
 __attribute__((constructor)) void mk_zone_init()
 {
@@ -27,8 +29,8 @@ __attribute__((constructor)) void mk_zone_init()
   mk_malloc_introspection.check = 0;
   mk_malloc_introspection.print = 0;
   mk_malloc_introspection.log = 0;
-  mk_malloc_introspection.force_lock = 0;
-  mk_malloc_introspection.force_unlock = 0;
+  mk_malloc_introspection.force_lock = mk_zone_force_lock;
+  mk_malloc_introspection.force_unlock = mk_zone_force_unlock;
 
   mk_malloc_zone.version = 6;
   mk_malloc_zone.zone_name = "mk_malloc";
@@ -45,8 +47,7 @@ __attribute__((constructor)) void mk_zone_init()
 
   mk_malloc_zone.free_definite_size = NULL;
   mk_malloc_zone.memalign = &mk_zone_memalign;
-  // FIXME
-  mk_malloc_introspection.zone_locked = 0;
+  mk_malloc_introspection.zone_locked = mk_zone_locked;
 
   if (malloc_default_purgeable_zone)
     malloc_default_purgeable_zone();
@@ -56,6 +57,26 @@ __attribute__((constructor)) void mk_zone_init()
   malloc_zone_t *default_zone = malloc_default_zone();
   malloc_zone_unregister(default_zone);
   malloc_zone_register(default_zone);
+}
+
+void mk_zone_force_lock(malloc_zone_t* z)
+{
+  (void)z;
+  MALLOC_LOCK;
+  is_locked = 1;
+}
+
+void mk_zone_force_unlock(malloc_zone_t* z)
+{
+  (void)z;
+  MALLOC_UNLOCK;
+  is_locked = 0;
+}
+
+boolean_t mk_zone_locked(malloc_zone_t* z)
+{
+  (void)z;
+  return is_locked;
 }
 
 size_t mk_zone_size(malloc_zone_t *zone, const void* ptr)

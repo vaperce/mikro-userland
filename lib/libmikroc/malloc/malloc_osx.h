@@ -23,5 +23,6 @@ void mk_zone_force_lock(malloc_zone_t* z);
 void mk_zone_force_unlock(malloc_zone_t* z);
 boolean_t mk_zone_locked(malloc_zone_t* z);
 size_t mk_zone_good_size(malloc_zone_t* zone, size_t size);
+void mk_zone_free_definite_size(malloc_zone_t *zone, void* ptr, size_t size);
 
 #endif /* !MALLOC_OSX_H_ */

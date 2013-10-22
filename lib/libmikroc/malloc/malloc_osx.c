@@ -45,7 +45,7 @@ __attribute__((constructor)) void mk_zone_init()
   mk_malloc_zone.batch_free = NULL;
   mk_malloc_zone.introspect = &mk_malloc_introspection;
 
-  mk_malloc_zone.free_definite_size = NULL;
+  mk_malloc_zone.free_definite_size = &mk_zone_free_definite_size;
   mk_malloc_zone.memalign = &mk_zone_memalign;
   mk_malloc_introspection.zone_locked = mk_zone_locked;
 
@@ -101,6 +101,13 @@ void mk_zone_free(malloc_zone_t *zone, void* ptr)
 {
   (void)zone;
   free(ptr);
+}
+
+void mk_zone_free_definite_size(malloc_zone_t *zone, void* ptr, size_t size)
+{
+  // FIXME: check size here ?
+  (void)size;
+  mk_zone_free(zone, ptr);
 }
 
 void mk_zone_destroy(malloc_zone_t *zone)

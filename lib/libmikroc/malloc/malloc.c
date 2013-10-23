@@ -14,11 +14,19 @@
 #include "malloc_internal.h"
 
 #ifdef THREAD_SAFE
-# ifdef __FreeBSD__
-pthread_spinlock_t malloc_spin;
-# else /* !FreeBSD */
-pthread_mutex_t malloc_mutex = PTHREAD_MUTEX_INITIALIZER;
-# endif
+volatile int malloc_spinlock = 0;
+
+void malloc_spinlock_lock(volatile int* exclusion)
+{
+  while (__sync_lock_test_and_set(exclusion, 1))
+    while (*exclusion)
+      continue;
+}
+
+void malloc_spinlock_unlock(volatile int* exclusion)
+{
+  __sync_lock_release(exclusion);
+}
 #endif
 
 meta* list_heads[PAGE_SHIFT - 1];

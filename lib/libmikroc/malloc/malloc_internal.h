@@ -14,16 +14,14 @@
 #endif
 
 #ifdef THREAD_SAFE
-# include <pthread.h>
-#  ifdef __FreeBSD__
-extern pthread_spinlock_t malloc_spin;
-#   define MALLOC_LOCK pthread_spin_lock(&malloc_spin);
-#   define MALLOC_UNLOCK pthread_spin_unlock(&malloc_spin);
-#  else /* !FreeBSD */
-extern pthread_mutex_t malloc_mutex;
-#   define MALLOC_LOCK pthread_mutex_lock(&malloc_mutex);
-#   define MALLOC_UNLOCK pthread_mutex_unlock(&malloc_mutex);
-# endif
+extern volatile int malloc_spinlock;
+
+void malloc_spinlock_lock(volatile int* exclusion);
+void malloc_spinlock_unlock(volatile int* exclusion);
+
+# define MALLOC_LOCK malloc_spinlock_lock(&malloc_spinlock)
+# define MALLOC_UNLOCK malloc_spinlock_unlock(&malloc_spinlock)
+
 #else
 # define MALLOC_LOCK
 # define MALLOC_UNLOCK

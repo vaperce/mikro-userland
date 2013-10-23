@@ -102,5 +102,8 @@ int channel_change_private(int ch, struct mhandle* mh, size_t dprivate)
 
   SYSCALL3(SYS_CHANNEL_CHANGE_PRIVATE, res, ch, mhId, dprivate);
 
+  if (!res)
+    mh->dprivate = dprivate;
+
   return res;
 }

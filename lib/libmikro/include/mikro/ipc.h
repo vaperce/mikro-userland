@@ -28,6 +28,11 @@ extern "C"
 # define MH_PID_BIT (1 << (sizeof(size_t) * 8 - 1))
 # define MH_DEL_BIT (1 << (sizeof(size_t) * 8 - 2))
 
+# define channel_get_private(mh) (mh->dprivate)
+# define channel_isPid_private(mh) (mh->mh & MH_PID_BIT)
+# define channel_isDel_private(mh) (mh->mh & MH_DEL_BIT)
+
+
 struct mhandle
 {
   int mh; // mhandle

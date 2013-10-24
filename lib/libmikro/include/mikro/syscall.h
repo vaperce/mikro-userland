@@ -11,16 +11,25 @@
 #ifdef __i386__
 
 /* SYSCALL ID */
-#define SYS_MMAP 0
-#define SYS_MMAP_PHYS 1
-#define SYS_MUNMAP 2
-#define SYS_MAP_CHANGE_RIGHTS 3
-#define SYS_RECEIVE 4
-#define SYS_SEND 5
-#define SYS_IN 6
-#define SYS_OUT 7
-#define SYS_VM8086 8
-#define SYS_DEBUG 9
+#define SYS_MMAP                    0
+#define SYS_MMAP_PHYS               1
+#define SYS_MUNMAP                  2
+#define SYS_MAP_CHANGE_RIGHTS       3
+
+#define SYS_CHANNEL_CREATE          4
+#define SYS_CHANNEL_CLOSE           5
+#define SYS_CHANNEL_OPEN            6
+#define SYS_CHANNEL_SEND            7
+#define SYS_CHANNEL_RECV            8
+#define SYS_CHANNEL_SRECV           9
+#define SYS_CHANNEL_REPLY_CLOSE     10
+#define SYS_CHANNEL_SEND_EVENT      11
+#define SYS_CHANNEL_CHANGE_PRIVATE  12
+
+#define SYS_IN                      13
+#define SYS_OUT                     14
+#define SYS_VM8086                  15
+#define SYS_DEBUG                   16
 
 
 /* SYSCALL MACROS */

@@ -50,7 +50,7 @@ case $HOST_SYSTEM in
     ;;
 esac
 
-CPPFLAGS="-MMD -DTHREAD_SAFE ${CPPFLAGS_EXTRA}"
+CPPFLAGS="-MMD ${CPPFLAGS_EXTRA}"
 CFLAGS="-Wall -Werror -Wextra -fPIC ${CFLAGS_EXTRA}"
 SRC="malloc.c malloc_debug.c ${SRC_EXTRA}"
 

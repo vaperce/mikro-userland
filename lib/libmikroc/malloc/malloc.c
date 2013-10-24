@@ -13,7 +13,6 @@
 #include "malloc.h"
 #include "malloc_internal.h"
 
-#ifdef THREAD_SAFE
 volatile int malloc_spinlock = 0;
 
 void malloc_spinlock_lock(volatile int* exclusion)
@@ -27,7 +26,6 @@ void malloc_spinlock_unlock(volatile int* exclusion)
 {
   __sync_lock_release(exclusion);
 }
-#endif
 
 meta* list_heads[PAGE_SHIFT - 1];
 

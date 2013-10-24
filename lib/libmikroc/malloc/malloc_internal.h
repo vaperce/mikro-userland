@@ -13,19 +13,13 @@
 # define MAP_ANONYMOUS MAP_ANON
 #endif
 
-#ifdef THREAD_SAFE
 extern volatile int malloc_spinlock;
 
 void malloc_spinlock_lock(volatile int* exclusion);
 void malloc_spinlock_unlock(volatile int* exclusion);
 
-# define MALLOC_LOCK malloc_spinlock_lock(&malloc_spinlock)
-# define MALLOC_UNLOCK malloc_spinlock_unlock(&malloc_spinlock)
-
-#else
-# define MALLOC_LOCK
-# define MALLOC_UNLOCK
-#endif
+#define MALLOC_LOCK malloc_spinlock_lock(&malloc_spinlock)
+#define MALLOC_UNLOCK malloc_spinlock_unlock(&malloc_spinlock)
 
 #define MIN(A, B) ((A) > (B) ? (B) : (A))
 

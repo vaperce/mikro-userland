@@ -13,14 +13,14 @@
 
 void malloc_print(const char* s);
 void malloc_print_nb(size_t n, int base);
-int malloc_printf(const char* format, ...);
+void malloc_printf(const char* format, ...);
 
-# ifdef LOG_MALLOC
-#  define DPRINT(FMT, args...) malloc_printf(FMT, ##args)
-# else
-#  define DPRINT(FMT, ...)
-# endif
+#endif
 
+#if defined(DEBUG) & defined(LOG_MALLOC)
+# define DPRINT(FMT, args...) malloc_printf(FMT, ##args)
+#else
+# define DPRINT(FMT, ...)
 #endif
 
 __attribute__((noreturn)) void malloc_abort(const char* s);

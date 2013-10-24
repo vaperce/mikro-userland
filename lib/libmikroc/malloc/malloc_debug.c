@@ -104,13 +104,12 @@ static int apply_format(const char format, va_list* args)
     else
       malloc_print("(null)");
   }
-  
+
   return 0;
 }
 
-int malloc_printf(const char* format, ...)
+void malloc_printf(const char* format, ...)
 {
-  int     res = 0;
   va_list args;
   int     prev = 0;
 
@@ -129,6 +128,4 @@ int malloc_printf(const char* format, ...)
   malloc_print(format + prev);
 
   va_end(args);
-
-  return res;
 }

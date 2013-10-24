@@ -10,72 +10,24 @@
 #include <string.h> // For memcpy and memset
 
 #include "malloc_debug.h"
+#include "malloc.h"
+#include "malloc_internal.h"
 
-#ifdef __APPLE__
-# define MAP_ANONYMOUS MAP_ANON
-#endif
+volatile int malloc_spinlock = 0;
 
-#ifdef THREAD_SAFE
-# include <pthread.h>
-#  ifdef __FreeBSD__
-pthread_spinlock_t malloc_spin;
-#   define MALLOC_LOCK pthread_spin_lock(&malloc_spin);
-#   define MALLOC_UNLOCK pthread_spin_unlock(&malloc_spin);
-#  else /* !FreeBSD */
-pthread_mutex_t malloc_mutex = PTHREAD_MUTEX_INITIALIZER;
-#   define MALLOC_LOCK pthread_mutex_lock(&malloc_mutex);
-#   define MALLOC_UNLOCK pthread_mutex_unlock(&malloc_mutex);
-# endif
-#else
-# define MALLOC_LOCK
-# define MALLOC_UNLOCK
-#endif
-
-#define MIN(A, B) ((A) > (B) ? (B) : (A))
-
-#define PAGE_SHIFT 12
-#define PAGE_SIZE (1 << PAGE_SHIFT)
-#define MIN_SHIFT 5
-#define MIN_SIZE (1 << MIN_SHIFT)
-
-struct malloc_meta;
-
-struct malloc_list
+void malloc_spinlock_lock(volatile int* exclusion)
 {
-  struct malloc_meta* next;
-  struct malloc_meta* prev;
-};
+  while (__sync_lock_test_and_set(exclusion, 1))
+    while (*exclusion)
+      continue;
+}
 
-union malloc_data
+void malloc_spinlock_unlock(volatile int* exclusion)
 {
-  struct malloc_list free;
-  char user[0];
-};
-
-// This struct has to be aligned on a machine word
-struct malloc_meta
-{
-  size_t size;
-  union malloc_data data;
-};
-
-typedef struct malloc_meta meta;
+  __sync_lock_release(exclusion);
+}
 
 meta* list_heads[PAGE_SHIFT - 1];
-
-#define META_SIZE (sizeof (size_t))
-#define ALIGNED_META_MAGIC 0x3
-
-#define MAX_SHIFT_BIT ((size_t)1 << ((sizeof (size_t) * 8) - 1))
-#define SET_INUSE(P) (P->size &= ~MAX_SHIFT_BIT)
-#define SET_FREE(P) (P->size |= MAX_SHIFT_BIT)
-#define IS_FREE(P) (P->size & MAX_SHIFT_BIT)
-#define GET_SIZE(P) (P->size & ~MAX_SHIFT_BIT)
-#define SET_SIZE(P, NSIZE) (P->size = IS_FREE(P) | (NSIZE))
-#define IS_ALIGNED(P) (ALIGNED_META_MAGIC == (GET_SIZE(P) & ALIGNED_META_MAGIC))
-#define GET_OFFSET_FROM_ALIGNED(P) (GET_SIZE(P) >> 16)
-
-#define MALLOC_MAX_SIZE (~MAX_SHIFT_BIT)
 
 __attribute__((const)) static size_t order(size_t l)
 {
@@ -165,9 +117,9 @@ static meta* find_buddy(meta* s)
   return (meta*)(addr);
 }
 
-static meta* get_meta(void* ptr)
+static meta* get_meta(const void* ptr)
 {
-  char* cptr = ptr;
+  const char* cptr = ptr;
   return (meta*)(cptr - META_SIZE);
 }
 
@@ -345,11 +297,12 @@ void* realloc(void* ptr, size_t size)
   DPRINT("realloc\t: ptr = %x, size = %u, ", ptr, user_size);
   DPRINT("internal_prev_size = %u, new_internal_size = %u, ", GET_SIZE(meta), size);
 
+  if (size == GET_SIZE(meta))
+    return ptr;
+
   if (size <= PAGE_SIZE && GET_SIZE(meta) <= PAGE_SIZE && !IS_ALIGNED(meta))
   {
-    if (size == GET_SIZE(meta))
-      return ptr;
-    else if (size > GET_SIZE(meta))
+    if (size > GET_SIZE(meta))
     {
       size_t previous_size = GET_SIZE(meta) - META_SIZE;
 
@@ -386,6 +339,15 @@ void* realloc(void* ptr, size_t size)
   free(to_free);
 
   return new_ptr;
+}
+
+void* reallocf(void* ptr, size_t size)
+{
+  void* ret = realloc(ptr, size);
+
+  if (!ret)
+    free(ptr);
+  return ret;
 }
 
 void* calloc(size_t nmenb, size_t size)
@@ -480,4 +442,18 @@ void* valloc(size_t size)
 void* pvalloc(size_t size)
 {
   return memalign(PAGE_SIZE, size_to_page_number(size) * PAGE_SIZE);
+}
+
+size_t malloc_size(const void* ptr)
+{
+  meta* meta = get_meta(ptr);
+  if (IS_ALIGNED(meta))
+    meta = get_meta_from_aligned(meta);
+
+  return GET_SIZE(meta);
+}
+
+size_t malloc_good_size(size_t size)
+{
+  return internal_size(size) - META_SIZE;
 }

@@ -6,7 +6,7 @@
 -include Makefile.rules
 
 CC=clang
-LOADLIBES=-lpthread
+LOADLIBES=
 OBJS = ${SRC:.c=.o}
 DEPS = ${SRC:.c=.d}
 

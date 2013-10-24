@@ -33,17 +33,15 @@ do
   esac
 done
 
-CPPFLAGS="-MMD -DTHREAD_SAFE ${CPPFLAGS_EXTRA}"
-CFLAGS="-Wall -Werror -Wextra -fPIC ${CFLAGS_EXTRA}"
-SRC="malloc.c malloc_debug.c"
+SRC_EXTRA=
 
 case $HOST_SYSTEM in
   "darwin")
     OUT=libmalloc.dylib
     CFLAGDYN=-dynamiclib
-    ENV="export DYLD_FORCE_FLAT_NAMESPACE=1; "
-    ENV+="export DYLD_INSERT_LIBRARIES=`pwd`/${OUT}"
-    SRC="$SRC malloc_osx.c"
+    ENV="export DYLD_INSERT_LIBRARIES=`pwd`/${OUT}"
+    SRC_EXTRA="malloc_osx.c"
+    CFLAGS_EXTRA="${CPPFLAGS_EXTRA} -DUSE_PREFIX"
     ;;
   *)
     OUT=libmalloc.so
@@ -51,6 +49,10 @@ case $HOST_SYSTEM in
     ENV="export LD_PRELOAD=`pwd`/${OUT}"
     ;;
 esac
+
+CPPFLAGS="-MMD ${CPPFLAGS_EXTRA}"
+CFLAGS="-Wall -Werror -Wextra -fPIC ${CFLAGS_EXTRA}"
+SRC="malloc.c malloc_debug.c ${SRC_EXTRA}"
 
 cat <<EOF > Makefile.rules
 CPPFLAGS= ${CPPFLAGS}

@@ -256,7 +256,6 @@ MAKE = $MAKE
 
 # Utils
 ECHO = $ECHO
-RM = rm -f
 MKDIR	= mkdir
 
 # Some paths
